@@ -64,10 +64,17 @@ impl Interp {
                     match json::parse(source) {
                         Ok(v) => self.json_cache = Some((source.clone(), v)),
                         // `the pretty of json x` is for showing: text that
-                        // isn't JSON shows as it is.
-                        Err(_) if name == "__jsonpretty" && rest.is_empty() => return Some(Ok(source.clone())),
+                        // isn't JSON shows as it is, and the result says
+                        // why, so a script can check what was typed.
+                        Err(e) if name == "__jsonpretty" && rest.is_empty() => {
+                            self.result = e;
+                            return Some(Ok(source.clone()));
+                        }
                         Err(e) => return Some(err(e)),
                     }
+                }
+                if name == "__jsonpretty" && rest.is_empty() {
+                    self.result.clear();
                 }
                 let value = json::walk(&self.json_cache.as_ref()?.1, &steps);
                 Some(Ok(match name {

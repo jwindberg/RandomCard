@@ -1303,6 +1303,9 @@ impl Parser {
                 }
                 if self.accept("file") {
                     Cmd::OpenFile(self.expr()?)
+                } else if self.accept("url") {
+                    // `open url "https://…"`: in the user's own browser.
+                    Cmd::OpenUrl(self.expr()?)
                 } else if self.accept("printing") {
                     // `with dialog` asked for the print dialog; the viewer has one.
                     self.rest_of_line();

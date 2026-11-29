@@ -177,6 +177,8 @@ pub struct Interp {
     pub(super) lock_error_dialogs: bool,
     /// Documents printed, newest last.
     pub printed: Vec<std::path::PathBuf>,
+    /// Web pages opened with `open url`, newest last.
+    pub opened_urls: Vec<String>,
 }
 
 impl Interp {
@@ -224,6 +226,7 @@ impl Interp {
             destination: None,
             lock_error_dialogs: false,
             printed: Vec::new(),
+            opened_urls: Vec::new(),
         }
     }
 
@@ -491,6 +494,7 @@ impl Interp {
             // Errors in the old stack shouldn't prevent opening the new one.
             let _ = self.dispatch_top(card, m, vec![]);
         }
+        self.forget_session_secrets();
         self.destination = was;
         self.scripts.clear();
         self.w().replace_stack(stack);
@@ -956,12 +960,22 @@ impl Interp {
     /// can take it (and the command doesn't run) or pass it on. Returns
     /// whether a handler took it.
     fn intercepted(&mut self, name: &str, cmd: &Cmd, args: &str) -> R<bool> {
+        let me = self.frame().me;
+        self.intercepted_at(me, name, cmd, args)
+    }
+
+    /// A built-in command as a message, starting at `start`: the running
+    /// script's own object for a command in a script, or the target of
+    /// `send "beep" to button 1`, which HyperCard sends to that object's
+    /// message path first and runs itself only if no handler takes it.
+    pub(super) fn intercepted_at(&mut self, start: ObjRef, name: &str, cmd: &Cmd, args: &str) -> R<bool> {
         // doMenu and arrowKey send their own messages.
         if matches!(name, "domenu" | "arrowkey") {
             return Ok(false);
         }
-        // A command used inside its own handler goes straight to RandomCard.
-        if self.frame().message.eq_ignore_ascii_case(name) {
+        // A command used inside its own handler goes straight to RandomCard,
+        // unless it's sent on to another object.
+        if start == self.frame().me && self.frame().message.eq_ignore_ascii_case(name) {
             return Ok(false);
         }
         if !self.handler_names().contains(name) {
@@ -981,9 +995,8 @@ impl Interp {
             _ if args.is_empty() => Vec::new(),
             _ => vec![args.to_string()],
         };
-        let me = self.frame().me;
-        let path = self.dynamic_path(me);
-        self.send_along(path, me, name, &params)
+        let path = self.dynamic_path(start);
+        self.send_along(path, start, name, &params)
     }
 
     /// Every handler name defined anywhere in the stack (lowercase).

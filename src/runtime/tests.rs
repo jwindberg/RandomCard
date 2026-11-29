@@ -1470,6 +1470,12 @@ fn stacks_home_and_libraries() {
     run(&mut i, "go home");
     assert_eq!(this_stack(&mut i), "Home");
     assert_eq!(run(&mut i, "go to stack \"Nowhere\"\nput the result"), "No such stack.");
+    // A file that isn't a stack (a damaged copy) is like one that isn't
+    // there: the result says why, and the script goes on, as in HyperCard.
+    std::fs::write(dir.join("Broken"), b"{{{{{{{zzzzzzzz not a stack").unwrap();
+    let why = run(&mut i, "go to card 2 of stack \"Broken\"\nput the result");
+    assert!(why.contains("Broken") && why.contains("not a stack"), "{why}");
+    assert_eq!(run(&mut i, "go \"stack Broken\"\nput \"went on\" && the short name of this stack"), "went on Home");
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -1518,6 +1524,22 @@ fn debugger_steps_and_checkpoints() {
     let reqs: Vec<UiRequest> = std::mem::take(&mut lock(&i.world).requests);
     assert!(reqs.iter().any(|r| matches!(r, UiRequest::MessageWatcher(true))));
     assert!(reqs.iter().any(|r| matches!(r, UiRequest::VariableWatcher(false))));
+}
+
+/// `open url`: a web page in the user's own browser, http and https only;
+/// what went wrong is in the result, as for a web request.
+#[test]
+fn open_url() {
+    let mut i = interp_with(stack());
+    run(&mut i, "open url \"https://api.nasa.gov/\"");
+    assert_eq!(run(&mut i, "put the result"), "");
+    run(&mut i, "open url \"https://example.com/search?q=a b&x=1\"");
+    assert_eq!(i.opened_urls, ["https://api.nasa.gov/", "https://example.com/search?q=a%20b&x=1"]);
+    run(&mut i, "open url \"file:///etc/passwd\"");
+    assert_eq!(run(&mut i, "put the result"), "Only http and https addresses open in the browser, not file: ones");
+    run(&mut i, "open url \"not an address\"");
+    assert!(run(&mut i, "put the result").contains("isn't a web address"));
+    assert_eq!(i.opened_urls.len(), 2);
 }
 
 #[test]
@@ -3332,6 +3354,10 @@ fn rest_from_hypertalk() {
     // Pretty JSON, for reading; text that isn't JSON shows as it is.
     assert_eq!(run(&mut i, "put the pretty of json \"[1,2]\""), "[\n  1,\n  2\n]");
     assert_eq!(run(&mut i, "put the pretty of json \"plain words\""), "plain words");
+    // Text that isn't JSON shows as it is, and the result says why; JSON
+    // clears it, so a script can check what was typed.
+    assert!(run(&mut i, "put the pretty of json \"[1,\" into x\nput the result").starts_with("Expected JSON but found \"[1,\""));
+    assert_eq!(run(&mut i, "put the pretty of json \"[1]\" into x\nput the result"), "");
     // The status even when it worked, and how long it took.
     assert_eq!(run(&mut i, "get url (base & \"/jokes/random\")\nput the responseStatus"), "200 OK");
     assert!(run(&mut i, "put the responseTime").parse::<f64>().is_ok());
@@ -4196,6 +4222,115 @@ fn the_solitaire_stack() {
     // Eight runs off, and the game is won.
     run(&mut i, "unpackState \"//////////||s1,s14,s27,s40,s53,s66,s79,s92\"\ncheckWin");
     assert_eq!(run(&mut i, "put field \"Spider Record\" of card \"Games\""), "Won 1, lost 0 (100%). Streak 1, best 1.");
+}
+
+/// Web Ideas (examples/, made by tools/make_web_ideas.py): every script
+/// parses, and the cards that need no network do what their guide
+/// sections say. The rest call public services, so they're tried by hand.
+#[test]
+fn the_web_ideas_stack() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/Web Ideas.rcstack");
+    let stack = Stack::load(&path).unwrap();
+    let mut scripts = vec![("stack".to_string(), stack.script.clone())];
+    for b in &stack.backgrounds {
+        scripts.extend(b.parts.iter().map(|p| (p.name.clone(), p.script.clone())));
+    }
+    for c in &stack.cards {
+        scripts.push((format!("card {}", c.name), c.script.clone()));
+        scripts.extend(c.parts.iter().map(|p| (format!("{} of card {}", p.name, c.name), p.script.clone())));
+    }
+    for (name, src) in scripts {
+        if let Err(e) = crate::hypertalk::parser::parse_script(&src) {
+            panic!("{name}: {e}\n{src}");
+        }
+    }
+    assert_eq!(stack.cards.len(), 20, "Contents and a card for each of WEB_GUIDE.md's 19 sections");
+
+    // Each dialog's text goes to the message box instead, where the test
+    // reads it.
+    let mut stack = stack;
+    let to_msg = |s: &mut String| {
+        *s = s.replace("then answer ", "then put ").replace("else answer ", "else put ").lines()
+            .map(|l| match l.trim_start().strip_prefix("answer ") {
+                Some(rest) => format!("{}put {rest}", &l[..l.len() - l.trim_start().len()]),
+                None => l.to_string(),
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+    };
+    to_msg(&mut stack.script);
+    for c in &mut stack.cards {
+        to_msg(&mut c.script);
+        c.parts.iter_mut().for_each(|p| to_msg(&mut p.script));
+    }
+    let mut i = interp_with(stack);
+    i.handle_event(Event::Startup);
+    let answer = |i: &mut Interp, src: &str| {
+        run(i, "put empty");
+        let r = run(i, src);
+        assert!(!r.starts_with("ERROR"), "{src}: {r}");
+        r
+    };
+
+    // 8: Fixed is refused and says why; a Default changes when its box is
+    // left, and empty gives the author's value back; Open has none until
+    // it's given, and the connection isn't set up without it.
+    run(&mut i, "go to card \"Who Gives\"");
+    assert_eq!(run(&mut i, "put field \"Type Value\" && field \"Tenant Value\""), "None ");
+    assert_eq!(
+        answer(&mut i, "send \"mouseUp\" to button \"Try to Change It\""),
+        "Refused: Setting \"Type\" of connection \"Echo\" is fixed by the stack"
+    );
+    answer(&mut i, "put \"https://example.com/echo\" into field \"URL Value\"\nsend \"closeField\" to field \"URL Value\"");
+    assert_eq!(run(&mut i, "put setting \"URL\" of connection \"Echo\""), "https://example.com/echo");
+    answer(&mut i, "send \"mouseUp\" to button \"Back to the Default\"");
+    assert_eq!(run(&mut i, "put field \"URL Value\""), "https://httpbin.org/anything/echo");
+    run(&mut i, "send \"mouseUp\" to button \"Try It\"");
+    assert_eq!(run(&mut i, "put field \"Answer\""), "Connection \"Echo\" isn't set up: it needs Tenant");
+    answer(&mut i, "put \"acme\" into field \"Tenant Value\"\nsend \"returnInField\" to field \"Tenant Value\"");
+    assert_eq!(run(&mut i, "put setting \"Tenant\" of connection \"Echo\""), "acme");
+
+    // 18: the failures that come before any request is sent, each shown
+    // on the card: the request, the result, what it means.
+    run(&mut i, "go to card \"Errors\"");
+    run(&mut i, "send \"mouseUp\" to button \"Not Set Up\"");
+    assert_eq!(run(&mut i, "put field \"Result\""), "Connection \"Not Set Up\" isn't set up: it needs Key");
+    assert!(run(&mut i, "put field \"Sent\"").contains("Not Set Up"));
+    assert!(run(&mut i, "put field \"Means\"").starts_with("A setting the connection needs is missing"));
+    run(&mut i, "send \"mouseUp\" to button \"Not Signed In\"");
+    assert_eq!(run(&mut i, "put field \"Result\""), "Connection \"Never Signed In\" isn't signed in");
+
+    // 10: a card of its own: with its key box empty, it asks for a key.
+    run(&mut i, "go to card \"Key\"");
+    assert_eq!(answer(&mut i, "send \"mouseUp\" to button \"Today's Picture\""), "Type a key first: DEMO_KEY works.");
+    assert_eq!(run(&mut i, "put the short name of this card"), "Key");
+
+    // 9: a key kept until the stack closes, then asked for again; the
+    // checkbox is the connection's Remember.
+    run(&mut i, "go to card \"Settings Card\"\nput \"DEMO_KEY\" into field \"Key\"");
+    assert_eq!(run(&mut i, "put the hilite of button \"Remember the key on this computer\""), "false");
+    answer(&mut i, "send \"mouseUp\" to button \"Save\"");
+    assert_eq!(run(&mut i, "put field \"Status\""), "Saved until the stack closes.");
+    assert!(super::connections::store().missing("Web Ideas", &lock(&i.world).stack.connections[2]).is_empty());
+    // What a user gave an OAuth card is forgotten with it.
+    run(&mut i, "set setting \"Provider URL\" of connection \"Password Sign-In\" to \"http://localhost:8180/realms/ideas\"");
+    i.forget_session_secrets();
+    assert_eq!(run(&mut i, "put setting \"Provider URL\" of connection \"Password Sign-In\""), "");
+    assert_eq!(
+        answer(&mut i, "send \"mouseUp\" to button \"Test\""),
+        "That didn't work: Connection \"NASA\" isn't set up: it needs Key"
+    );
+    run(&mut i, "set the hilite of button \"Remember the key on this computer\" to true");
+    answer(&mut i, "send \"mouseUp\" to button \"Remember the key on this computer\"");
+    assert_eq!(run(&mut i, "put setting \"Remember\" of connection \"NASA\""), "On this computer");
+
+    // 17: Basic over plain http to the internet isn't sent; the card says why.
+    run(&mut i, "go to card \"Plain http\"\nput \"web\" into field \"Password\"");
+    run(&mut i, "send \"mouseUp\" to button \"Internet, http\"");
+    let r = run(&mut i, "put field \"Response Status\"");
+    assert!(r.contains("won't sign in over plain http to httpbin.org"), "{r}");
+    assert_eq!(run(&mut i, "put field \"URL\""), "http://httpbin.org");
+    assert_eq!(run(&mut i, "put field \"Password\""), "web", "the password box keeps what's typed");
 }
 
 #[test]
@@ -5122,6 +5257,25 @@ fn send_domenu_to_hypercard_skips_the_stacks_handler() {
 }
 
 #[test]
+fn sent_commands_go_to_the_target_first() {
+    // `send "returnInField" to field "A"` runs the field's handler, as
+    // HyperCard does: a built-in command sent to an object goes to its
+    // message path first, and runs only if no handler takes it.
+    let mut s = stack();
+    let mut f = Part::new_field(50, "A", Rect::new(0, 0, 100, 20));
+    f.script = "on returnInField\n  put \"returned\" after field \"Log\"\nend returnInField\n\n\
+                on beep\n  put \"beeped\" after field \"Log\"\nend beep".into();
+    s.cards[0].parts.extend([f, Part::new_field(51, "Log", Rect::new(0, 30, 100, 50))]);
+    let mut i = interp_with(s);
+    run(&mut i, "send \"returnInField\" to field \"A\"");
+    run(&mut i, "send \"beep\" to field \"A\"");
+    assert_eq!(run(&mut i, "put field \"Log\""), "returnedbeeped");
+    // No handler: the built-in runs, once.
+    run(&mut i, "send \"go to next card\" to field \"Log\"");
+    assert_eq!(run(&mut i, "put the number of this card"), "2");
+}
+
+#[test]
 fn new_background_edits_the_background() {
     // As in HyperCard 2.4.1, New Background leaves you editing it, so
     // Readymade Buttons' Help button gets background fields.
@@ -5436,6 +5590,11 @@ fn images_from_the_web() {
     assert_eq!(super::images::web_state(&bad), Some(super::images::Image::Failed("404 Not Found".into())));
     let arrived = super::images::arrived();
     assert!(arrived.contains(&good) && arrived.contains(&bad), "{arrived:?}");
+    // The same address again: it arrives again, without fetching, so the
+    // image hears imageLoaded after every put.
+    run(&mut i, &format!("put \"{good}\" into image \"Poster\""));
+    run(&mut i, &format!("put \"{good}\" into image \"Poster\""));
+    assert_eq!(super::images::arrived(), [good.clone(), good]);
 }
 
 #[test]

@@ -122,6 +122,23 @@ impl Interp {
             }
             // HyperCard asked "Where is …?" for a program it couldn't find;
             // RandomCard leaves "Cancel" in the result instead.
+            // A web page in the user's own browser: http and https only, so a
+            // stack can't use it to run programs or open the user's files.
+            // Like a web request, it says what went wrong in the result.
+            Cmd::OpenUrl(e) => {
+                let text = self.eval(e)?;
+                self.result = match url::Url::parse(text.trim()) {
+                    Ok(u) if matches!(u.scheme(), "http" | "https") => {
+                        let address = u.to_string();
+                        let opened = if self.open_documents { super::oauth::open_browser(&address) } else { Ok(()) };
+                        self.opened_urls.push(address);
+                        opened.err().unwrap_or_default()
+                    }
+                    Ok(u) => format!("Only http and https addresses open in the browser, not {}: ones", u.scheme()),
+                    Err(e) => format!("\"{}\" isn't a web address: {e}", text.trim()),
+                };
+                Ok(())
+            }
             Cmd::OpenDocument { doc, app } => {
                 let doc = self.eval(doc)?;
                 if let Some(app) = app {
@@ -1063,7 +1080,14 @@ impl Interp {
                     let item = self.eval(e)?;
                     self.perform_menu(&item)?;
                 }
-                // Built-in commands sent to an object simply run.
+                // A built-in command sent to an object goes to its message
+                // path first, as any message does; if no handler takes it,
+                // it runs.
+                StmtKind::Cmd { name, cmd, args } => {
+                    if !self.intercepted_at(target, name, cmd, args)? {
+                        self.command(cmd)?;
+                    }
+                }
                 _ => self.exec(s)?,
             }
         }
@@ -1247,10 +1271,12 @@ impl Interp {
                             Some(p) if p.eq_ignore_ascii_case("stack ") => &t[6..],
                             _ => t,
                         };
-                        if self.stack_ref(name)?.is_some() {
-                            return self.go_stack(name, None, new_window);
+                        match self.stack_to_go_to(name)? {
+                            Some(Some(_)) => return self.go_stack(name, None, new_window),
+                            Some(None) => None,
+                            // Couldn't be opened: the result says why.
+                            None => return Ok(()),
                         }
-                        None
                     }
                 }
             }
@@ -1449,9 +1475,24 @@ impl Interp {
         Ok(())
     }
 
+    /// A stack to go to, or None with why in the result: a stack that can't
+    /// be opened (damaged, or not a stack) is like one that isn't there,
+    /// as HyperCard's `go` leaves its failures in the result and goes on.
+    fn stack_to_go_to(&mut self, name: &str) -> R<Option<Option<ObjRef>>> {
+        match self.stack_ref(name) {
+            Ok(r) => Ok(Some(r)),
+            Err(Ctl::Error(e)) => {
+                self.result = e.msg;
+                Ok(None)
+            }
+            Err(e) => Err(e),
+        }
+    }
+
     /// `go to stack "X"`, optionally to one of its cards.
     fn go_stack(&mut self, name: &str, card: Option<&CardSpec>, new_window: bool) -> R<()> {
-        match self.stack_ref(name)? {
+        let Some(found) = self.stack_to_go_to(name)? else { return Ok(()) };
+        match found {
             Some(ObjRef::OtherStack(k)) if new_window => self.open_in_window(k)?,
             Some(ObjRef::OtherStack(k)) => self.go_to_stack(k)?,
             Some(_) => {}
@@ -1504,7 +1545,20 @@ impl Interp {
             }
         }
         self.destination = was;
+        if messages.contains(&"closeStack") {
+            self.forget_session_secrets();
+        }
         out
+    }
+
+    /// The stack showing is closing: its connections that keep what users
+    /// give only for this session forget it, secrets and values both.
+    pub(super) fn forget_session_secrets(&mut self) {
+        let mut w = self.w();
+        super::connections::store().forget_session(&w.stack);
+        for c in w.stack.connections.iter_mut().filter(|c| !c.remembers()) {
+            c.forget_session_values();
+        }
     }
 
     /// `go home`: to the Home stack, or the first card if there's none.

@@ -73,15 +73,21 @@ RandomCard's connections are the same hierarchy:
   one in use at a time.
 - **Each user's values are in their copy of the stack,** the way an
   address book is shared empty and each friend fills in their own.
-  Secrets (passwords, keys, client secrets, tokens) are the exception:
-  they go in the system's secure store (the macOS Keychain, Windows
-  Credential Manager, the Secret Service on Linux), named plainly by
-  stack, connection and setting (`VideoDB / videodb-basic / Password`),
-  never in the stack. Sharing a filled copy shares its URLs and user
+  Secrets (passwords, keys, client secrets, tokens) are the exception,
+  never in the stack. How long they're kept is the connection's
+  **Remember**, as a web app chooses between session storage and "Keep
+  me signed in": **This session** (a new connection's default) keeps them,
+  and the user's ordinary values too, in memory until the stack closes,
+  so nothing of the user's reaches the file; **On this computer** puts
+  them in the system's secure store (the macOS Keychain, Windows Credential
+  Manager, the Secret Service on Linux), named plainly by stack,
+  connection and setting (`VideoDB / videodb-basic / Password`). A stack
+  is closer to a browser tab than to an installed app, so forgetting is
+  the default and remembering is the user's choice. Sharing a filled copy shares its URLs and user
   names, never its secrets; emptying a copy before sharing it is the
   author's to provide, as it is for an address book.
-- **Scripts use a connection by name:** `put url "/phases" with
-  connection "enphase" into reply`. The type adds what the request needs:
+- **Scripts use a connection by name:** `put url "/user/repos" with
+  connection "github" into reply`. The type adds what the request needs:
   a header, a query key, Basic, a bearer token from a sign-in it keeps
   and refreshes. Scripts never see secrets or tokens.
 
@@ -225,11 +231,16 @@ of their own:
 
 - **A server of one's own:** one stack for every user's own server, its
   type open: None for an open server, Basic or OAuth for a secured one.
-- **Enphase:** a stack for Enphase solar customers on the Enlighten v4
-  API: OAuth with a pasted code and the client authenticating with
-  Basic, refresh before expiry, and every call carrying a bearer token
-  and `?key=`. Today that's about 150 lines of a Java server; it should
-  be a declaration.
+- **GitHub:** a stack for anyone with a GitHub account: their
+  repositories, issues and notifications, and a GraphQL query beside the
+  REST calls. The author registers one OAuth App and fixes its client id
+  in the stack (a client id is public); each user only signs in, with
+  the device flow (RFC 8628): the stack shows a short code, the user
+  enters it at github.com/login/device, and no client secret is needed.
+  Every call carries a bearer token and GitHub's `Accept` and
+  `X-GitHub-Api-Version` headers. An OAuth App's tokens don't expire, so
+  there's nothing to refresh; a GitHub App's user tokens do, and would
+  test refreshing.
 - **Facebook:** its type, URL, endpoints and app id fixed by the author,
   so each user only signs in: Facebook Login for Devices (the client
   token is meant to be embedded) and OpenID Connect with PKCE; showing
@@ -255,9 +266,9 @@ author's in the stack file.
    a 401. *The Authorization code grant built the same day:* `sign in
    connection …` alone opens the system's browser at the provider, with
    PKCE (S256), and waits up to 5 minutes for it to come back to a
-   one-time loopback listener. Next: a pasted code, when a stack needs it;
-   then Enphase.
-5. The device flow and OpenID Connect; then Facebook. Single sign-on's
+   one-time loopback listener. Next: a pasted code, when a stack needs it.
+5. The device flow and OpenID Connect; then GitHub, signed in with the
+   device flow, and Facebook. Single sign-on's
    loose ends (signing out at the provider, extra sign-in parameters,
    the ID token's claims) are noted in ROADMAP.md, item 8.
 6. Login with a JWT, client credentials, client certificates, JWT

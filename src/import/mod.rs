@@ -1180,7 +1180,19 @@ mod tests {
         std::fs::remove_dir_all(&tmp).ok();
         let chained = chained.unwrap();
         assert!(chained.icons.contains_key(&3001));
-        assert!(!chained.icons.contains_key(&3000), "unused icons aren't copied");
+        // Icon 3000, "AddColor ON", is on no button, but Home's AddColor
+        // button sets it by name, so it comes too.
+        assert!(chained.icons.contains_key(&3000), "icons a script names are copied");
+        // Every icon copied is one a button uses or a script names: none of
+        // the chain's others, nor of HyperCard's built-in icons, come along.
+        let used: HashSet<i32> = chained.cards.iter().flat_map(|c| &c.parts)
+            .chain(chained.backgrounds.iter().flat_map(|b| &b.parts)).map(|p| p.icon).collect();
+        let scripts = all_scripts(&chained).to_lowercase();
+        for (id, icon) in &chained.icons {
+            let named = !icon.name.is_empty() && scripts.contains(&format!("\"{}\"", icon.name.to_lowercase()));
+            assert!(used.contains(id) || named, "unused icon {id} \"{}\" was copied", icon.name);
+        }
+        assert!(chained.icons.len() < resources::hypercard_icons().len(), "not all of HyperCard's icons");
 
         // Every script in every sample stack parses.
         for entry in std::fs::read_dir(dir).unwrap().flatten() {

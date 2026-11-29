@@ -340,7 +340,7 @@ stack stays current.
 | import paint | `import paint from file "Frog.png"` |
 | lock, unlock | `lock screen`, `unlock screen with dissolve`, `lock messages`, `unlock messages`, `lock recent` and `unlock recent` (cards visited stay off the Recent list); `lock error dialogs` sends errors to an errorDialog handler instead of a dialog |
 | mark, unmark | `mark card 3`, `mark cards where field "Done" is true`, `unmark all cards` |
-| open | `open file "Notes.txt"`, `open printing`, `open "Report.pdf"` (in its own program) |
+| open | `open file "Notes.txt"`, `open printing`, `open "Report.pdf"` (in its own program), `open url "https://…"` (in the browser) |
 | palette | `palette "Tools", "330,110"`; `palette "Navigator"` is HyperCard's own, drawn by RandomCard, for stacks that don't have one |
 | play | `play "boing"`, `play "harpsichord" tempo 200 "c4q e g c5h"`, `play stop` |
 | pop, push | `push this card`, `pop card` |
@@ -791,14 +791,20 @@ end gotData
 - **Without waiting:** `with message "gotData"` after any of them (or `load
   url U with message …`): the handler goes on, and the message comes back
   to the same object with the URL and the reply.
+- **A page in the browser:** `open url "https://api.nasa.gov"` opens it in
+  the user's own web browser, for reading, not fetching. Only http and https
+  addresses open, so a stack can't run programs or open the user's files
+  this way; anything else leaves the reason in `the result`.
 - **Settings and answers:** `the httpHeaders`, `the httpTimeout`, `the
   responseHeaders`, `the responseStatus`, `the responseTime` (in
   milliseconds).
 - **JSON:** `key "name" of json x`, `element 2 of json x` (from 1, or
   `last`), nested (`key "city" of key "address" of json x`); `the keys of
   json x` and `the elements of json x`, one a line; `the number of elements
-  of json x`; `the pretty of json x`. `set key "name" of json x to "Ada"`
-  builds and changes JSON in a variable or field.
+  of json x`; `the pretty of json x`, laid out a key a line (text that
+  isn't JSON comes back as it is, with `the result` saying what's wrong and
+  where, so a script can check what was typed). `set key "name" of json x
+  to "Ada"` builds and changes JSON in a variable or field.
 - **Encoding:** `urlEncode`, `urlDecode`, `formEncode`, `formDecode`, and
   `base64Encode` and `base64Decode` (RFC 4648, of the text's UTF-8;
   decoding takes it with or without padding, and gives empty for what
@@ -875,11 +881,24 @@ end mouseUp
   requests its own way.
   A value refused (a fixed setting, or not one of a choice's values) leaves
   the script running, with `the result` saying why.
-- **Values are saved in the stack,** in each person's copy, as an address
-  book's are. Secrets go in the system's secure store (the Keychain,
-  Credential Manager, or the Secret Service), named by the stack, the
-  connection and the setting, and never in the stack. With no secure
-  store, a secret lasts until RandomCard quits, and `the result` says so.
+- **What a user gives is kept as the connection's Remember says:**
+  - **This session** (a new connection's default): in memory, and
+    forgotten when the stack closes, as a web page's session storage is
+    when its tab closes: values, secrets and tokens alike. None of it is
+    written to the stack's file, and the next time the user gives it
+    again.
+  - **On this computer:** values are saved in the stack, in each
+    person's copy, as an address book's are; secrets and tokens go in the
+    system's secure store (the Keychain, Credential Manager, or the
+    Secret Service), named by the stack, the connection and the setting,
+    never in the stack. A connection declared before Remember existed
+    keeps them this way. With no secure store, a secret lasts until
+    RandomCard quits, and `the result` says so.
+
+  The author's own values are always in the stack.
+
+  Changing Remember moves what's kept already: `set setting "Remember" of
+  connection "X" to "On this computer"` is a "Keep me signed in" box.
 - **Setting up is the stack's own:** RandomCard has no setup form. A
   request on a connection that isn't set up isn't sent: `it` is empty and
   `the result` says what's needed ("Connection "VideoDB" isn't set up: it
@@ -929,7 +948,8 @@ end mouseUp
 - **`sign in connection "X" as user with password pw`** uses the Password
   grant (RFC 6749 §4.3). The user name and password are the stack's own,
   wherever it keeps them: RandomCard sends them to the provider once and
-  keeps only the tokens, in the secure store, so a stack stays signed in
+  keeps only the tokens, for as long as the connection's Remember says:
+  until the stack closes, or on this computer, so a stack stays signed in
   after RandomCard quits. `the result` is empty when it worked, else the
   provider's words.
 - **`sign in connection "X"`,** with the **Authorization code** grant
@@ -956,8 +976,9 @@ end mouseUp
   secrets: readable when Scripts read secrets is Yes, and a stack can set
   them to tokens it got its own way.
 
-The `examples/` folder has three stacks built on these: ICNDB (a REST
-client for one service), PostCard (a small Postman), and Swatches (colors
+The `examples/` folder has four stacks built on these: Web Ideas (a card
+for each section of [WEB_GUIDE.md](WEB_GUIDE.md)), ICNDB (a REST client
+for one service), PostCard (a small Postman), and Swatches (colors
 looked up, converted and explained with The Color API, and a tour of
 RandomCard's color features and sliders). Solitaire, beside them, plays
 FreeCell, Klondike and Spider with playing cards as color icons, dragged

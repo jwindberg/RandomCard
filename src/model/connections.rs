@@ -36,6 +36,15 @@ pub const HEADERS: &str = "Headers";
 pub const OVER_HTTP: &str = "Sign in over http";
 pub const LOCAL_ONLY: &str = "Local network only";
 pub const ANYWHERE: &str = "Anywhere";
+/// The element every connection has for how long its secrets and tokens
+/// are kept, as a web app keeps a sign-in in session storage or, when the
+/// user asks to stay signed in, beyond: in memory until the stack closes,
+/// or in the system's secure store. A connection without it, declared
+/// before it existed, keeps them in the secure store, as it always did; a
+/// new one starts with This session, a default each user may change.
+pub const REMEMBER: &str = "Remember";
+pub const ON_THIS_COMPUTER: &str = "On this computer";
+pub const THIS_SESSION: &str = "This session";
 /// The element every connection has for whether scripts can read its
 /// secrets: by default not, but a stack that signs requests its own way
 /// needs them.
@@ -117,8 +126,13 @@ const OVER_HTTP_DEF: Def =
     Def { optional: true, choices: &[LOCAL_ONLY, ANYWHERE], ..def(OVER_HTTP, "Where the type may sign in over plain http") };
 const READ_SECRETS_DEF: Def =
     Def { optional: true, choices: &["No", "Yes"], ..def(READ_SECRETS, "Whether scripts can read its secrets") };
+const REMEMBER_DEF: Def = Def {
+    optional: true,
+    choices: &[ON_THIS_COMPUTER, THIS_SESSION],
+    ..def(REMEMBER, "How long its secrets and tokens are kept: until the stack closes, or on this computer")
+};
 /// The elements every connection has, whatever its type, after its type's.
-const COMMON: [&Def; 3] = [&HEADERS_DEF, &OVER_HTTP_DEF, &READ_SECRETS_DEF];
+const COMMON: [&Def; 4] = [&HEADERS_DEF, &OVER_HTTP_DEF, &REMEMBER_DEF, &READ_SECRETS_DEF];
 const KEY: &[Def] = &[
     Def { secret: true, ..def("Key", "The key the service gave you") },
     Def { choices: &[BEARER, HEADER, QUERY], ..def(SEND_AS, "Bearer, a header, or a query parameter") },
@@ -263,15 +277,19 @@ impl Field {
 /// extra can't take it.
 pub fn reserved(name: &str) -> bool {
     let n = name.trim();
-    [TYPE, URL, HEADERS, OVER_HTTP, READ_SECRETS, ACCESS_TOKEN, REFRESH_TOKEN, TOKEN_EXPIRES, SIGNED_IN].iter().chain(Type::ALL.iter().flat_map(|t| t.elements().iter().map(|d| &d.name))).any(|r| r.eq_ignore_ascii_case(n))
+    [TYPE, URL, HEADERS, OVER_HTTP, REMEMBER, READ_SECRETS, ACCESS_TOKEN, REFRESH_TOKEN, TOKEN_EXPIRES, SIGNED_IN].iter().chain(Type::ALL.iter().flat_map(|t| t.elements().iter().map(|d| &d.name))).any(|r| r.eq_ignore_ascii_case(n))
 }
 
 impl Connection {
-    /// A new connection: its type a default of None, its URL open.
+    /// A new connection: its type a default of None, its URL open, and its
+    /// secrets kept for this session unless a user asks for more.
     pub fn new(name: &str) -> Connection {
         Connection {
             name: name.to_string(),
-            elements: vec![Element { name: TYPE.into(), value: "None".into(), given: Given::Default, ..Element::default() }],
+            elements: vec![
+                Element { name: TYPE.into(), value: "None".into(), given: Given::Default, ..Element::default() },
+                Element { name: REMEMBER.into(), value: THIS_SESSION.into(), given: Given::Default, ..Element::default() },
+            ],
             ..Connection::default()
         }
     }
@@ -359,6 +377,26 @@ impl Connection {
         out
     }
 
+    /// Whether what a user gives is kept beyond this session: their values
+    /// in the stack's file and their secrets in the secure store. Otherwise
+    /// both last only until the stack closes. Without a Remember element
+    /// (a connection declared before it existed), they're kept.
+    pub fn remembers(&self) -> bool {
+        let Some(f) = self.find(REMEMBER) else { return true };
+        let v = match f.given {
+            Given::Fixed => f.value.clone(),
+            _ => self.values.get(&REMEMBER.to_lowercase()).cloned().filter(|v| !v.is_empty()).unwrap_or_else(|| f.fallback().to_string()),
+        };
+        v.eq_ignore_ascii_case(ON_THIS_COMPUTER)
+    }
+
+    /// Forget what a user gave for this session, keeping only their word on
+    /// Remember itself.
+    pub fn forget_session_values(&mut self) {
+        let keep = REMEMBER.to_lowercase();
+        self.values.retain(|k, _| *k == keep);
+    }
+
     /// An element by name, of any type the connection may have, or an
     /// extra: what a script may name.
     pub fn find(&self, name: &str) -> Option<Field> {
@@ -381,8 +419,10 @@ mod tests {
     fn a_new_connection() {
         let c = Connection::new("VideoDB");
         let f = c.fields(Type::None);
-        assert_eq!(f.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), [TYPE, URL, HEADERS, OVER_HTTP, READ_SECRETS]);
-        assert_eq!((f[3].fallback(), f[4].fallback()), (LOCAL_ONLY, "No"));
+        assert_eq!(f.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), [TYPE, URL, HEADERS, OVER_HTTP, REMEMBER, READ_SECRETS]);
+        assert_eq!((f[3].fallback(), f[5].fallback()), (LOCAL_ONLY, "No"));
+        // Secrets for this session, unless a user asks to stay signed in.
+        assert_eq!((f[4].given, f[4].fallback()), (Given::Default, THIS_SESSION));
         assert_eq!((f[0].given, f[0].fallback()), (Given::Default, "None"));
         assert_eq!((f[1].given, f[1].fallback()), (Given::Open, ""));
         assert_eq!(c.types(), Type::ALL);
@@ -392,8 +432,8 @@ mod tests {
     fn types_decide_the_elements() {
         let mut c = Connection::new("API");
         let names = |c: &Connection, t| c.fields(t).into_iter().map(|f| f.name).collect::<Vec<_>>();
-        assert_eq!(names(&c, Type::Basic), [TYPE, URL, "User name", "Password", HEADERS, OVER_HTTP, READ_SECRETS]);
-        assert_eq!(names(&c, Type::Key), [TYPE, URL, "Key", SEND_AS, KEY_NAME, HEADERS, OVER_HTTP, READ_SECRETS]);
+        assert_eq!(names(&c, Type::Basic), [TYPE, URL, "User name", "Password", HEADERS, OVER_HTTP, REMEMBER, READ_SECRETS]);
+        assert_eq!(names(&c, Type::Key), [TYPE, URL, "Key", SEND_AS, KEY_NAME, HEADERS, OVER_HTTP, REMEMBER, READ_SECRETS]);
         assert_eq!(c.fields(Type::Key)[3].fallback(), BEARER);
         assert_eq!(Type::parse(" oauth "), Some(Type::OAuth));
         // Any type's elements while the type is open; only its own once fixed.
@@ -414,6 +454,6 @@ mod tests {
         assert_eq!(c.find("tenant").unwrap().fallback(), "acme");
         assert_eq!(c.find("pin").unwrap().value, "");
         assert!(reserved("user NAME") && !reserved("Tenant"));
-        assert_eq!(c.fields(Type::None).len(), 7);
+        assert_eq!(c.fields(Type::None).len(), 8);
     }
 }

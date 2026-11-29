@@ -274,9 +274,11 @@ pub fn open_browser(url: &str) -> Result<(), String> {
     let mut cmd = if cfg!(target_os = "macos") {
         std::process::Command::new("open")
     } else if cfg!(windows) {
-        // `start`'s first quoted argument is a window title.
-        let mut c = std::process::Command::new("cmd");
-        c.args(["/C", "start", ""]);
+        // Handed to the system's handler for web addresses directly, never
+        // through cmd, which would take a query's `&` as the start of
+        // another command.
+        let mut c = std::process::Command::new("rundll32");
+        c.arg("url.dll,FileProtocolHandler");
         c
     } else if cfg!(target_os = "haiku") {
         std::process::Command::new("open")

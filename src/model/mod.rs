@@ -1190,13 +1190,19 @@ impl Stack {
 
     /// The stack as its file holds it: fields marked Don't Save are empty
     /// there (their own text, each card's text for a background field, and
-    /// their styles). The stack itself is only copied when there are some.
+    /// their styles), and so are a user's values for a connection that
+    /// keeps them only for this session. The stack itself is only copied
+    /// when there are some.
     pub fn for_saving(&self) -> std::borrow::Cow<'_, Stack> {
         let all = || self.cards.iter().flat_map(|c| &c.parts).chain(self.backgrounds.iter().flat_map(|b| &b.parts));
-        if !all().any(|p| p.dont_save) {
+        let session = |c: &connections::Connection| !c.remembers() && c.values.keys().any(|k| k != "remember");
+        if !all().any(|p| p.dont_save) && !self.connections.iter().any(session) {
             return std::borrow::Cow::Borrowed(self);
         }
         let mut s = self.clone();
+        for c in s.connections.iter_mut().filter(|c| !c.remembers()) {
+            c.forget_session_values();
+        }
         let mut bg_unsaved = Vec::new();
         for p in s.cards.iter_mut().flat_map(|c| c.parts.iter_mut()).chain(s.backgrounds.iter_mut().flat_map(|b| b.parts.iter_mut())) {
             if p.dont_save {
@@ -1292,6 +1298,32 @@ mod tests {
         let plain = Stack::new("p");
         assert!(matches!(plain.for_saving(), std::borrow::Cow::Borrowed(_)));
         assert!(!plain.to_json().unwrap().contains("dont_save"));
+    }
+
+    /// What a user gives a connection that keeps it for this session stays
+    /// out of the file, but for their word on Remember; a connection that
+    /// remembers saves it, as an address book does.
+    #[test]
+    fn session_connections_save_no_values() {
+        use connections::{Connection, ON_THIS_COMPUTER, REMEMBER, THIS_SESSION};
+        let mut s = Stack::new("t");
+        let mut session = Connection::new("Session");
+        session.values.insert("url".into(), "https://mine.example.com".into());
+        let mut kept = Connection::new("Kept");
+        kept.values.insert("url".into(), "https://ours.example.com".into());
+        kept.values.insert(REMEMBER.to_lowercase(), ON_THIS_COMPUTER.into());
+        s.connections.extend([session, kept]);
+        assert!(!s.connections[0].remembers() && s.connections[1].remembers());
+        let saved = s.for_saving();
+        assert!(saved.connections[0].values.is_empty());
+        assert_eq!(saved.connections[1].values.len(), 2);
+        // A user who chose This session over an author's On this computer
+        // keeps that choice.
+        s.connections[1].values.insert(REMEMBER.to_lowercase(), THIS_SESSION.into());
+        let saved = s.for_saving();
+        assert_eq!(saved.connections[1].values.keys().collect::<Vec<_>>(), [&REMEMBER.to_lowercase()]);
+        // In memory, they're all there until the stack closes.
+        assert_eq!(s.connections[0].values["url"], "https://mine.example.com");
     }
 
     #[test]

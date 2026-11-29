@@ -22,6 +22,9 @@ pub enum InfoTarget {
 pub struct InfoWindow {
     pub target: InfoTarget,
     pub open: bool,
+    /// Whether the window has grown to fit what it shows, once, when it
+    /// opened: Button and Field Info are taller than Card Info.
+    pub fitted: bool,
 }
 
 pub struct ScriptEditor {
@@ -211,7 +214,7 @@ impl App {
             w.open = true;
             return;
         }
-        self.infos.push(InfoWindow { target, open: true });
+        self.infos.push(InfoWindow { target, open: true, fitted: false });
     }
 
     pub fn open_script(&mut self, obj: ObjRef, line: Option<usize>) {
@@ -256,11 +259,26 @@ impl App {
             };
             let id = egui::Id::unique(("info", info_key(win.target)));
             editor_window(ctx, id, &title, [380.0, 420.0], &mut open, |ui| {
-                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                let shown = egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     if let Some(obj) = self.info_contents(ui, win.target) {
                         open_script = Some(obj);
                     }
                 });
+                // Grow to show everything without scrolling, as far as the
+                // screen allows; after that, the user sizes it.
+                if !win.fitted && shown.content_size.y > 0.0 {
+                    win.fitted = true;
+                    let (inner, monitor) = ui.ctx().input(|i| (i.viewport().inner_rect, i.viewport().monitor_size));
+                    if let Some(inner) = inner {
+                        let margin = inner.height() - shown.inner_rect.height();
+                        let want = shown.content_size.y + margin;
+                        let most = monitor.map_or(900.0, |m| m.y - 80.0);
+                        if want > inner.height() {
+                            let size = egui::vec2(inner.width(), want.min(most));
+                            ui.ctx().send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
+                        }
+                    }
+                }
             });
             win.open = open;
         }

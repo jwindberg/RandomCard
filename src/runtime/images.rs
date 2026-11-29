@@ -123,6 +123,21 @@ pub fn lookup(source: &str, stack: &Stack) -> Option<Image> {
     Some(image)
 }
 
+/// An image was given a web address again whose picture has already come
+/// (or failed): it counts as arriving once more, so the image hears
+/// imageLoaded (or imageFailed) as it would the first time, and a script
+/// can count on hearing back after every `put`. Not fetched again.
+pub fn shown_again(source: &str) {
+    let source = source.trim();
+    if !is_web(source) || !matches!(guard(cache()).get(source), Some(Image::Ready(_) | Image::Failed(_))) {
+        return;
+    }
+    guard(arrivals()).push(source.to_string());
+    if let Some(f) = NOTIFY.get() {
+        f();
+    }
+}
+
 /// A web picture as it stands, without starting to load it.
 pub fn web_state(url: &str) -> Option<Image> {
     guard(cache()).get(url.trim()).cloned()

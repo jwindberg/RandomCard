@@ -12,8 +12,8 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use crate::model::Stack;
 use crate::model::connections::{
-    ACCESS_TOKEN, ANYWHERE, BEARER, Connection, Field, Given, HEADER, HEADERS, KEY_NAME, OVER_HTTP, PROVIDER_URL, QUERY, READ_SECRETS,
-    REFRESH_TOKEN, SEND_AS, SIGNED_IN, TOKEN_EXPIRES, TOKEN_URL, TYPE, Type, URL,
+    ACCESS_TOKEN, ANYWHERE, BEARER, Connection, Field, Given, HEADER, HEADERS, KEY_NAME, OVER_HTTP, PROVIDER_URL, QUERY,
+    READ_SECRETS, REFRESH_TOKEN, SEND_AS, SIGNED_IN, TOKEN_EXPIRES, TOKEN_URL, TYPE, Type, URL,
 };
 use crate::web::http::Credentials;
 
@@ -33,6 +33,9 @@ pub struct Store {
     read: BTreeMap<String, Result<Option<String>, String>>,
     /// How a secret is read from the secure store (counted in tests).
     fetch: fn(&str) -> Result<Option<String>, String>,
+    /// How a secret is saved in the secure store, or forgotten there when
+    /// empty (a fake one in tests).
+    save: fn(&str, &str) -> Result<(), String>,
     /// Each OAuth provider's discovery document, read once a session.
     pub(super) discovered: BTreeMap<String, serde_json::Value>,
     /// How the system's browser is opened at a sign-in page (a fake one in
@@ -72,6 +75,20 @@ fn kept(name: &str) -> Field {
         value: String::new(),
         extra: false,
     }
+}
+
+/// Every secret a connection may have, whatever its type: the types', the
+/// author's own, and the tokens RandomCard keeps.
+fn secret_fields(conn: &Connection) -> Vec<Field> {
+    let mut out: Vec<Field> = Vec::new();
+    for f in Type::ALL.iter().flat_map(|t| conn.fields(*t)).filter(|f| f.secret) {
+        if !out.iter().any(|o| o.name.eq_ignore_ascii_case(&f.name)) {
+            out.push(f);
+        }
+    }
+    out.push(kept(ACCESS_TOKEN));
+    out.push(kept(REFRESH_TOKEN));
+    out
 }
 
 /// The value this copy's user gave for an ordinary element, if any.
@@ -125,12 +142,18 @@ pub fn set(store: &mut Store, stack: &str, conn: &mut Connection, field: &Field,
     if field.name == HEADERS {
         value = headers_text(&value)?;
     }
+    let remembered = conn.remembers();
     let k = key(&field.name);
-    Ok(if value.is_empty() {
+    let changed = if value.is_empty() {
         conn.values.remove(&k).is_some()
     } else {
         conn.values.insert(k, value.clone()).as_deref() != Some(value.as_str())
-    })
+    };
+    // Kept somewhere else now: the secrets already kept move there.
+    if conn.remembers() != remembered {
+        store.move_secrets(stack, conn, !remembered)?;
+    }
+    Ok(changed)
 }
 
 /// A connection's Headers as lines of `Name: value`, or why not: each name
@@ -204,6 +227,7 @@ impl Store {
             session: BTreeMap::new(),
             read: BTreeMap::new(),
             fetch: keychain_read,
+            save: keychain_save,
             discovered: BTreeMap::new(),
             open_browser: super::oauth::open_browser,
             expiries: BTreeMap::new(),
@@ -285,7 +309,7 @@ impl Store {
         if let Some(v) = self.session.get(&name) {
             return Ok(Some(v.clone()));
         }
-        if !self.keychain {
+        if !self.keychain || !conn.remembers() {
             return Ok(None);
         }
         let fetch = self.fetch;
@@ -297,31 +321,65 @@ impl Store {
         self.session.remove(&name);
         // Read afresh next time: the new value, or why it couldn't be saved.
         self.read.remove(&name);
-        if self.keychain {
-            match keychain_entry(&name) {
-                Ok(entry) => {
-                    let done = if value.is_empty() {
-                        match entry.delete_credential() {
-                            Err(keyring_core::Error::NoEntry) => Ok(()),
-                            other => other,
-                        }
-                    } else {
-                        entry.set_password(value)
-                    };
-                    return done.map_err(|e| format!("Can't save to the {}: {e}", secure_store_name()));
-                }
+        if self.keychain && conn.remembers() {
+            return match (self.save)(&name, value) {
+                Ok(()) => Ok(()),
                 // No secure store: keep it for this session only, and say so.
                 Err(why) if !value.is_empty() => {
                     self.session.insert(name, value.to_string());
-                    return Err(format!("{why}, so \"{}\" is kept only until RandomCard quits", field.name));
+                    Err(format!("{why}, so \"{}\" is kept only until RandomCard quits", field.name))
                 }
-                Err(_) => return Ok(()),
-            }
+                Err(_) => Ok(()),
+            };
         }
         if !value.is_empty() {
             self.session.insert(name, value.to_string());
         }
         Ok(())
+    }
+
+    /// A connection's Remember changed: move what's kept to the secure store
+    /// (the user asked to stay signed in), or out of it into memory, until
+    /// the stack closes (the user asked not to be remembered here).
+    fn move_secrets(&mut self, stack: &str, conn: &Connection, to_computer: bool) -> Result<(), String> {
+        if !self.keychain {
+            return Ok(());
+        }
+        let mut out = Ok(());
+        for f in secret_fields(conn) {
+            let name = Self::secret_name(stack, conn, &f);
+            self.read.remove(&name);
+            if to_computer {
+                if let Some(v) = self.session.get(&name).cloned()
+                    && let Err(why) = (self.save)(&name, &v)
+                {
+                    out = Err(format!("{why}, so \"{}\" is kept only until RandomCard quits", f.name));
+                    continue;
+                }
+                self.session.remove(&name);
+            } else {
+                let fetch = self.fetch;
+                if let Ok(Some(v)) = fetch(&name) {
+                    self.session.insert(name.clone(), v);
+                }
+                let _ = (self.save)(&name, "");
+            }
+        }
+        out
+    }
+
+    /// A stack closed: forget the secrets and tokens of its connections that
+    /// keep them only for this session, as a web page's session storage is
+    /// gone when its tab closes.
+    pub fn forget_session(&mut self, stack: &Stack) {
+        for conn in stack.connections.iter().filter(|c| !c.remembers()) {
+            for f in secret_fields(conn) {
+                let name = Self::secret_name(&stack.name, conn, &f);
+                self.session.remove(&name);
+                self.read.remove(&name);
+            }
+            self.set_expiry(&stack.name, conn, None);
+        }
     }
 
     /// An element's value for a request: a secret from the secure store.
@@ -377,6 +435,21 @@ fn keychain_read(name: &str) -> Result<Option<String>, String> {
         Err(keyring_core::Error::NoEntry) => Ok(None),
         Err(e) => Err(format!("Can't read from the {}: {e}", secure_store_name())),
     }
+}
+
+/// Save a secret in the system's secure store, or forget it there when
+/// empty.
+fn keychain_save(name: &str, value: &str) -> Result<(), String> {
+    let entry = keychain_entry(name)?;
+    let done = if value.is_empty() {
+        match entry.delete_credential() {
+            Err(keyring_core::Error::NoEntry) => Ok(()),
+            other => other,
+        }
+    } else {
+        entry.set_password(value)
+    };
+    done.map_err(|e| format!("Can't save to the {}: {e}", secure_store_name()))
 }
 
 fn keychain_entry(name: &str) -> Result<keyring_core::Entry, String> {
@@ -701,7 +774,7 @@ pub fn sign(store: &mut Store, stack: &Stack, url: &str, named: Option<&str>) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::connections::{Element, Header};
+    use crate::model::connections::{Element, Header, ON_THIS_COMPUTER, REMEMBER};
 
     /// A server of the user's own: its type and URL open, a usual URL as
     /// the default.
@@ -767,6 +840,52 @@ mod tests {
         assert_eq!(st.secret(&s.name, &s.connections[0], &p).unwrap(), None);
     }
 
+    /// A new connection keeps its secrets for this session: in memory,
+    /// never in the secure store, and forgotten when the stack closes. One
+    /// declared before Remember existed keeps them on this computer.
+    #[test]
+    fn secrets_for_this_session() {
+        use std::sync::Mutex;
+        static SAVED: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+        fn save(name: &str, value: &str) -> Result<(), String> {
+            SAVED.lock().unwrap().push((name.to_string(), value.to_string()));
+            Ok(())
+        }
+        fn fetch(name: &str) -> Result<Option<String>, String> {
+            Ok(SAVED.lock().unwrap().iter().rev().find(|(n, _)| n == name).map(|(_, v)| v.clone()).filter(|v| !v.is_empty()))
+        }
+        let mut s = stack();
+        s.name = "Session".into();
+        let mut old = Connection::new("Old");
+        old.elements.retain(|e| e.name != REMEMBER);
+        s.connections.push(old);
+        let mut st = Store { keychain: true, fetch, save, ..Store::in_memory() };
+        assert!(!s.connections[0].remembers() && s.connections[1].remembers());
+        let p = s.connections[0].find("Password").unwrap();
+        write(&mut st, &mut s, "VideoDB", "Password", "hunter2").unwrap();
+        write(&mut st, &mut s, "Old", "Password", "swordfish").unwrap();
+        assert_eq!(SAVED.lock().unwrap().iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["Session / Old / Password"]);
+        assert_eq!(st.secret(&s.name, &s.connections[0], &p).unwrap().as_deref(), Some("hunter2"));
+
+        // "Keep me signed in": into the secure store, and kept past closing.
+        write(&mut st, &mut s, "VideoDB", "Remember", "on this computer").unwrap();
+        assert_eq!(fetch("Session / VideoDB / Password").unwrap().as_deref(), Some("hunter2"));
+        st.forget_session(&s);
+        assert_eq!(st.secret(&s.name, &s.connections[0], &p).unwrap().as_deref(), Some("hunter2"));
+        // And back: out of the secure store, into memory until it closes.
+        write(&mut st, &mut s, "VideoDB", "Remember", "This session").unwrap();
+        assert_eq!(fetch("Session / VideoDB / Password").unwrap(), None);
+        assert_eq!(st.secret(&s.name, &s.connections[0], &p).unwrap().as_deref(), Some("hunter2"));
+        assert!(write(&mut st, &mut s, "VideoDB", "Remember", "Forever").unwrap_err().contains("one of"));
+
+        // The stack closes: the session's secrets are gone, the old one's kept.
+        st.forget_session(&s);
+        assert_eq!(st.secret(&s.name, &s.connections[0], &p).unwrap(), None);
+        assert_eq!(st.missing(&s.name, &s.connections[0]), ["Type"]);
+        let old = s.connections[1].find("Password").unwrap();
+        assert_eq!(st.secret(&s.name, &s.connections[1], &old).unwrap().as_deref(), Some("swordfish"));
+    }
+
     /// Ordinary values are saved in this copy of the stack.
     #[test]
     fn values_are_in_the_stack() {
@@ -789,7 +908,8 @@ mod tests {
             READS.fetch_add(1, Ordering::SeqCst);
             Ok(Some("hunter2".into()))
         }
-        let s = stack();
+        let mut s = stack();
+        s.connections[0].declare(REMEMBER, Given::Fixed, ON_THIS_COMPUTER);
         let c = &s.connections[0];
         let p = c.find("Password").unwrap();
         let mut st = Store { keychain: true, fetch: counted, ..Store::in_memory() };
@@ -812,7 +932,8 @@ mod tests {
     #[test]
     #[ignore]
     fn the_system_keychain() {
-        let s = stack();
+        let mut s = stack();
+        s.connections[0].declare(REMEMBER, Given::Fixed, ON_THIS_COMPUTER);
         let c = &s.connections[0];
         let p = c.find("Password").unwrap();
         let mut st = Store { keychain: true, ..Store::in_memory() };

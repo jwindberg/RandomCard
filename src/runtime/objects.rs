@@ -291,6 +291,10 @@ impl Interp {
         let mut w = self.w();
         match o {
             ObjRef::Part { layer, id, card } => {
+                let image = w.stack.parts(card, layer).iter().any(|p| p.id == id && p.kind == crate::model::PartKind::Image);
+                if image {
+                    super::images::shown_again(&value);
+                }
                 w.stack.set_field_text(card, layer, id, value);
                 w.dirty = true;
                 Ok(())

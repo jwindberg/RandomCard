@@ -246,6 +246,25 @@ text goes from one field to another (by menu, keyboard or `doMenu`).
 - **List fields:** Command-click to select lines that aren't next to each
   other in a multipleLines field (Shift-click runs work), and
   `the selectedLine` reporting such selections.
+- **Selecting and copying text in locked fields, as modern systems let
+  you copy text you can't edit.** In HyperCard a locked field's clicks go
+  to its script, so its text can't be selected: Web Ideas' reply boxes had
+  to be unlocked just so they could be copied from. Needs thought first:
+  - **Click or drag:** dragging across the text selects it; a plain click
+    still sends `mouseUp`, so `the clickLine`, `the clickText` and text
+    made into links keep working. After a drag that selected text,
+    perhaps no `mouseUp`: old stacks only ever clicked locked fields, so
+    they'd behave as before.
+  - **Scripts that drag inside a locked field** with `mouseDown` and
+    `mouseStillDown` can't also select text: check the HyperCard stacks
+    in the test collection for them.
+  - **List fields** (Auto Select) keep selecting whole lines.
+  - **Locked stays locked:** Copy only; Cut, Paste and Clear never change
+    a locked field's text, which nothing stops today when a script has
+    selected text there.
+  - **Pieces that exist:** the character under the pointer (as for `the
+    clickChunk`), a highlighted selection in a locked field (`select char
+    3 to 9 of field 1`), and Copy from it to the system clipboard.
 - **The selection in the message box:** `the selection` and
   `the selectedText` only see fields.
 - ~~**Password fields**~~ (done: `the secureText`, and Secure Text in
@@ -355,6 +374,17 @@ Stack (⌘W) or `close window` closes one.
   and the Browse tool, whose ⌘H and ⌘Tab macOS keeps for itself; `hide
   menuBar` has no effect on a Mac; and opening a stack by double-clicking
   it in the Finder.
+- **Hover hints.** A short explanation that appears when the pointer rests
+  on a button, field or image, as tooltips do on every system today.
+  HyperCard had none for a stack's parts (System 7's Balloon Help covered
+  only HyperCard's own menus and palettes); stacks faked them with
+  `mouseEnter` and `mouseLeave` showing a field, a workaround a real
+  control replaces. A property of each part, `the hint`, set in a script
+  (`set the hint of button "Keep me signed in" to "…"`) or in a Hint box
+  in Button, Field and Image Info, saved with the part. Shown as the
+  system shows tooltips, after a moment's rest, in the Browse tool only.
+  Then hints in Web Ideas (its Remember checkboxes, card 18's failures)
+  and a Tour demo.
 - **Undo for Info dialog changes** and for script edits; the undo history
   covers painting, parts and cards.
 - **The system clipboard:** cut and copied parts and pictures stay inside
@@ -768,7 +798,7 @@ language's side is `src/runtime/web.rs`.
    [WEB_SECURITY.md](WEB_SECURITY.md). A stack declares the services it
    talks to; each user brings their own credentials, kept on their own
    computer and in the system's secure store, never in the stack. Done
-   when example stacks for a server of one's own, Enphase and Facebook
+   when example stacks for a server of one's own, GitHub and Facebook
    work for users other than their author.
 
    **Single sign-on, for later.** SSO is the identity provider's job, not
@@ -799,7 +829,13 @@ language's side is `src/runtime/web.rs`.
      realm or a GitHub OAuth App as an upstream identity provider.
      Desktop sign-on (Kerberos) only if a user needs it.
 
-   **A Web Ideas stack for WEB_GUIDE.md,** in the spirit of HyperCard's
+   ~~**A Web Ideas stack for WEB_GUIDE.md,**~~ Done (2026-11-28):
+   `examples/Web Ideas.rcstack`, made by `tools/make_web_ideas.py`, with
+   NASA's APOD for the key card and WEB_GUIDE.md's "Trying OAuth with a
+   provider of your own" (Keycloak in a container) for the OAuth cards.
+   Still open: a stack can't tell whether a secret setting is saved
+   without reading it, which stops the script, so a settings card can't
+   say "a key is saved". The plan was: in the spirit of HyperCard's
    Button Ideas and Card Ideas. One example stack in
    `examples/`, a card per use case in the guide, in the guide's order,
    so each section has a card that works and whose scripts can be read
@@ -810,7 +846,7 @@ language's side is `src/runtime/web.rs`.
    - **Part 1:** a GET and `the result`; reading JSON; a POST with a
      JSON body (an echo service such as httpbin); `with message`; a
      picture from the web; a GraphQL query (a public GraphQL API).
-   - **Part 2:** a first connection; Fixed, Default and Open, on a
+   - **Part 2:** named connections; Fixed, Default and Open, on a
      connection whose type is left open; a settings card with a secure
      text field and a Test button.
    - **Part 3:** a key, on a free public API that gives out keys (NASA's
@@ -860,7 +896,7 @@ their feedback. For now:
 3. **Color, steps 3 to 5:** images and colored parts and text (done,
    released as 0.3.0), then printing in color.
 4. **HyperCard 2.4's own features:** audit them in the real HyperCard
-   2.4.1 (Basilisk II, `examples/apple/emulator-2.4/run.sh`): movies
+   2.4.1 (Basilisk II): movies
    from HyperTalk (done on macOS, Windows and Linux; see Movies for
    classic codecs and streaming), URLs, the new script editor, and its menus and tools.
 5. **The card window:** card size changes (done: setting the rect,

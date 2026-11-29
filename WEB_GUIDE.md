@@ -7,6 +7,10 @@ developers who are new to all of that. Each section starts from
 something you want to do and gives the whole recipe: what to set up, the
 script, and what to do when it doesn't work.
 
+Every section has a working card in the **Web Ideas** stack
+(`examples/Web Ideas.rcstack`), in the same order: click its buttons,
+then read their scripts and copy what you need.
+
 The words are explained as they come up. [HYPERTALK.md](HYPERTALK.md) has
 the full reference ("The web: REST and JSON"), and
 [WEB_SECURITY.md](WEB_SECURITY.md) explains why things are built the way
@@ -22,8 +26,8 @@ they are.
   5. [Show pictures from the web](#5-show-pictures-from-the-web)
   6. [Ask a GraphQL server](#6-ask-a-graphql-server)
 - Part 2, connections
-  7. [Name a service once: your first connection](#7-name-a-service-once-your-first-connection)
-  8. [Share a stack: who gives each setting](#8-share-a-stack-who-gives-each-setting)
+  7. [Named connections: use a service by its name](#7-named-connections-use-a-service-by-its-name)
+  8. [Sharing a stack: which settings each user can change](#8-sharing-a-stack-which-settings-each-user-can-change)
   9. [Give each user a settings card](#9-give-each-user-a-settings-card)
 - Part 3, signing in
   10. [A service that gives you a key](#10-a-service-that-gives-you-a-key)
@@ -37,6 +41,7 @@ they are.
   17. [A server on your own network, over http](#17-a-server-on-your-own-network-over-http)
   18. [When things go wrong](#18-when-things-go-wrong)
   19. [What not to do](#19-what-not-to-do)
+- [Trying OAuth with a provider of your own](#trying-oauth-with-a-provider-of-your-own)
 
 ---
 
@@ -229,15 +234,17 @@ the roadmap.)
 
 ## Part 2: connections
 
-### 7. Name a service once: your first connection
+### 7. Named connections: use a service by its name
 
-Writing the full address in every script gets old, and it's wrong the day
-the service moves. A **connection** names a service for the whole stack.
-It's also where signing in lives (Part 3), so even an open service is
-worth one.
+A named **connection** can be stored in the stack and used by its scripts:
+it holds a service's address, and a script uses the service by giving the
+connection's name and the rest of the path. Writing the full address in
+every script gets old, and it's wrong the day the service moves. A
+connection is also where signing in lives (Part 3), so even an open
+service is worth one.
 
 1. Open **Stack Info** and click **Connections…**.
-2. Click **New Connection**. Name it, say `Jokes`, and give a description
+2. Click **+** below the list of connections. Name it, say `Jokes`, and give a description
    ("The joke service").
 3. Leave its **Type** as None (no sign-in) and give its **URL**, the
    base address every request starts with:
@@ -254,7 +261,7 @@ load url "/jokes/random" with connection "Jokes" with message "gotJoke"
 A path is added to the connection's URL. A full address (`https://…`) is
 used as it is.
 
-### 8. Share a stack: who gives each setting
+### 8. Sharing a stack: which settings each user can change
 
 You'll give your stack to other people, and they may not use the same
 server, or may have their own accounts. In the Connections window, every
@@ -270,9 +277,37 @@ setting has **Given** set to one of:
 
 Secrets (passwords, keys, client secrets) are always each user's own.
 They're never saved in the stack, so a stack is safe to share: each copy
-holds only its own user's settings, and each user's secrets are in their
-own computer's secure store (the Keychain on the Mac, Credential Manager
-on Windows, the Secret Service on Linux).
+holds only its own user's settings.
+
+How long what a user gives is kept is the connection's **Remember**
+setting, as a web app keeps a sign-in in session storage unless you tick
+"Keep me signed in":
+
+- **This session,** the default: until the stack closes, their server's
+  address and user name as well as their password. Nothing of theirs is
+  written to the stack's file, and the next time it opens, they give it
+  again.
+- **On this computer:** their values are saved in their copy of the
+  stack, and their secrets in the computer's secure store (the Keychain
+  on the Mac, Credential Manager on Windows, the Secret Service on
+  Linux), so they're there the next time.
+
+Leave it a Default, and give users the choice on the settings card with
+a checkbox:
+
+```hypertalk
+-- A "Keep me signed in" checkbox
+on mouseUp
+  if the hilite of me then
+    set setting "Remember" of connection "Movies" to "On this computer"
+  else
+    set setting "Remember" of connection "Movies" to "This session"
+  end if
+end mouseUp
+```
+
+Changing it moves what's already kept, so ticking the box after signing
+in still keeps the user signed in.
 
 The Type can be left open too. Then one stack serves a user whose server
 needs no sign-in and another whose server needs a password.
@@ -319,14 +354,14 @@ on mouseUp
   if the result is not empty then answer the result -- why it was refused
   set setting "User name" of connection "Movies" to field "User name"
   set setting "Password" of connection "Movies" to field "Password"
-  put empty into field "Password"
   answer "Saved."
 end mouseUp
 ```
 
-- Make the password field a **secure text** field (Field Info ▸ Secure
-  Text): it shows dots, can't be copied, and Find skips it. Empty it after
-  saving, so it isn't saved in the stack.
+- Make the password field **Secure Text** and **Don't Save** (both in
+  Field Info). Secure Text shows dots, can't be copied, and Find skips
+  it. Don't Save keeps it out of the stack's file: it's saved empty, so
+  the password is gone once the stack closes.
 - A setting that can't be set (a Fixed one, or not one of a choice's
   values) leaves the script running and `the result` says why. Show it.
 - `set setting "URL" of connection "Movies" to empty` goes back to your
@@ -407,13 +442,12 @@ RandomCard does all of the token work. Your stack only signs in.
 
 Make those Fixed or Default, as suits your users (section 8).
 
-**The sign-in card:** fields for the user name and password (secure
-text), and a Sign In button:
+**The sign-in card:** fields for the user name and password (the
+password Secure Text and Don't Save, section 9), and a Sign In button:
 
 ```hypertalk
 on mouseUp
   sign in connection "Movies" as field "User name" with password field "Password"
-  put empty into field "Password"
   if the result is not empty then
     answer "Couldn't sign in:" && the result  -- such as "Invalid user credentials"
     exit mouseUp
@@ -425,7 +459,9 @@ end mouseUp
 And a Sign Out button: `sign out connection "Movies"`.
 
 RandomCard sends the password to the provider once and keeps only the
-tokens, in the secure store, so the user stays signed in after quitting.
+tokens: until the stack closes, or, when the connection's Remember is On
+this computer, in the secure store, so the user stays signed in after
+quitting (section 8).
 Where your stack keeps the password, if anywhere, is up to you. Not
 keeping it is safest: the refresh token keeps the user signed in, and
 when that runs out too, the stack asks again.
@@ -623,11 +659,12 @@ isn't allowed in any more.
 
 ### 19. What not to do
 
-- **Don't put secrets in the stack.** Not in a field, a script, or a
-  custom property: a stack is a file people pass around. Use the
-  connection's secret settings, which live in the secure store.
-- **Don't put a password field's text anywhere it's saved.** Make it
-  secure text, and empty it once it's been used.
+- **Don't put secrets in the stack.** Not in a saved field, a script, or
+  a custom property: a stack is a file people pass around. Use the
+  connection's secret settings, which are kept in memory or the secure
+  store, never in the file.
+- **Don't let a password field be saved.** Make it Secure Text and
+  Don't Save (section 9).
 - **Don't build the `Authorization` header yourself** when a type does
   it; the type keeps the secret out of your scripts and away from other
   servers.
@@ -639,6 +676,52 @@ isn't allowed in any more.
 
 ---
 
-**Example stacks** in `examples/`: ICNDB (a small REST client, sections
-1–4), PostCard (a small Postman, for trying any request), and Swatches
-(colors from a web service, with sliders).
+## Trying OAuth with a provider of your own
+
+No public provider lets a stranger's app sign its users in, so to try
+sections 12 to 14 (or the Web Ideas cards for them), run a provider on
+your own computer. Keycloak is free and runs in a container:
+
+```sh
+docker run -p 8180:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+  -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak start-dev
+```
+
+(`podman run` works the same way.) Then, at http://localhost:8180, sign
+in as admin and:
+
+1. **Create a realm** named `ideas`. A realm is one provider: its users
+   and its apps.
+2. **Create a client** named `web-ideas`, the provider's record of your
+   stack. Leave **Client authentication** off (a public client: an app on
+   people's computers can't keep a secret). Turn on **Standard flow**
+   (section 13) and **Direct access grants** (section 12). Under **Valid
+   redirect URIs**, give `http://127.0.0.1/*`.
+3. In the client's **Advanced** tab, set **Proof Key for Code Exchange
+   Code Challenge Method** to `S256`.
+4. **Create a user**, and under **Credentials** set a password, with
+   **Temporary** off.
+
+The settings for the connection:
+
+| Setting | Value |
+|---|---|
+| Provider URL | `http://localhost:8180/realms/ideas` |
+| Client ID | `web-ideas` |
+| Scopes | `openid` |
+| URL | `http://localhost:8180/realms/ideas/protocol/openid-connect` |
+
+The URL makes the provider itself the service: `put url "/userinfo" with
+connection …` answers a signed-in request with who signed in. Plain http
+is fine here, since it's this computer (section 17).
+
+For single sign-on (section 14), sign in to the realm's own account page,
+http://localhost:8180/realms/ideas/account, in the same browser: the next
+sign-in from the stack comes straight back without asking.
+
+---
+
+**Example stacks** in `examples/`: Web Ideas (a card for each section of
+this guide), ICNDB (a small REST client, sections 1–4), PostCard (a small
+Postman, for trying any request), and Swatches (colors from a web
+service, with sliders).

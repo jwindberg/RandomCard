@@ -394,6 +394,8 @@ pub enum Cmd {
     Mark(MarkWhat),
     Unmark(MarkWhat),
     OpenFile(Expr),
+    /// `open url "https://…"`: a web page, in the system's own browser.
+    OpenUrl(Expr),
     /// A web request with a body or none: `post B to url U`, `put B to url
     /// U`, `patch …`, `query …`, `delete url U`, and `request M [with B]
     /// to url U` for any method. The reply goes into `it`.
