@@ -3445,6 +3445,22 @@ fn dont_save_fields_open_empty() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Save Stack on a stack with no file yet (one imported from HyperCard, say)
+/// asks the window for Save Stack As, instead of hanging on its own lock.
+#[test]
+fn save_stack_without_a_file_asks_where() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut i = interp_with(stack());
+        // Not run(): it clears the requests this test looks for.
+        i.handle_event(Event::MsgBox("doMenu \"Save Stack\"".into()));
+        let asked = lock(&i.world).requests.iter().any(|r| matches!(r, UiRequest::SaveStackAs(None)));
+        let _ = tx.send(asked);
+    });
+    let asked = rx.recv_timeout(std::time::Duration::from_secs(10)).expect("Save Stack hung");
+    assert!(asked, "Save Stack didn't ask for Save Stack As");
+}
+
 /// A password box: the text shows as dots, but scripts still have it;
 /// `find` passes it by, and it isn't copied.
 #[test]

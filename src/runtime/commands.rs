@@ -3059,13 +3059,18 @@ impl Interp {
             None if self.w().stack.cant_modify => {
                 return err("This stack can't be modified, so it can't be saved. Use Save a Copy instead.");
             }
-            None => match self.w().stack.path.clone() {
-                Some(p) => p,
-                None => {
-                    self.w().requests.push(UiRequest::SaveStackAs(None));
-                    return Ok(());
+            None => {
+                // Read the path on its own line: a lock taken in a match's
+                // scrutinee lasts the whole match, and the arm locks again.
+                let path = self.w().stack.path.clone();
+                match path {
+                    Some(p) => p,
+                    None => {
+                        self.w().requests.push(UiRequest::SaveStackAs(None));
+                        return Ok(());
+                    }
                 }
-            },
+            }
         };
         let mut w = self.w();
         w.stack.save(&path).or_else(err)?;
