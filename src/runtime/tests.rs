@@ -4367,6 +4367,70 @@ fn the_web_ideas_stack() {
     assert_eq!(run(&mut i, "put field \"Password\""), "web", "the password box keeps what's typed");
 }
 
+/// The NASA stack: every script parses, and the handlers the cards share
+/// work without asking NASA anything.
+#[test]
+fn the_nasa_stack() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/NASA.rcstack");
+    let stack = Stack::load(&path).unwrap();
+    let mut scripts = vec![("stack".to_string(), stack.script.clone())];
+    for b in &stack.backgrounds {
+        scripts.extend(b.parts.iter().map(|p| (p.name.clone(), p.script.clone())));
+    }
+    for c in &stack.cards {
+        scripts.push((format!("card {}", c.name), c.script.clone()));
+        scripts.extend(c.parts.iter().map(|p| (format!("{} of card {}", p.name, c.name), p.script.clone())));
+    }
+    for (name, src) in scripts {
+        if let Err(e) = crate::hypertalk::parser::parse_script(&src) {
+            panic!("{name}: {e}\n{src}");
+        }
+    }
+    assert_eq!(stack.cards.len(), 15, "Contents, Settings and a card for each service");
+    let mut i = interp_with(stack);
+    i.handle_event(Event::Startup);
+    let today = run(&mut i, "put isoDate(0)");
+    assert!(today.len() == 10 && today.as_bytes()[4] == b'-' && today.as_bytes()[7] == b'-', "{today}");
+    assert_eq!(run(&mut i, "put stripTags(\"Icy <span class=x>moon</span>s\")"), "Icy moons");
+    let says = |i: &mut Interp, body: &str| run(i, &format!("put nasaSays({body}) into x\nput line 3 of x"));
+    assert_eq!(says(&mut i, "\"<html>\""), "");
+    run(&mut i, "put \"{\" & quote & \"msg\" & quote & \":\" & quote & \"Internal Service Error\" & quote & \"}\" into body");
+    assert_eq!(says(&mut i, "body"), "NASA says: Internal Service Error");
+    // The cards that fill a date when they open.
+    run(&mut i, "go to card \"Asteroids\"");
+    assert_eq!(run(&mut i, "put field \"Date\""), today);
+    // The key stays in the Settings card's field, and the connection holds none.
+    // Save key decides whether the field, and so the key, is saved with the
+    // stack: unchecked (at first), it isn't.
+    run(&mut i, "go to card \"Settings\"");
+    for gone in ["Use Key", "Forget Key", "Remember my key on this computer"] {
+        assert_eq!(run(&mut i, &format!("put there is a button \"{gone}\"")), "false", "{gone}");
+    }
+    let nasa = lock(&i.world).stack.connections.iter().find(|c| c.name == "NASA").cloned().unwrap();
+    assert!(!super::connections::store().missing("NASA", &nasa).is_empty(), "the connection keeps no key");
+    let dir = std::env::temp_dir().join(format!("randomcard-nasa-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let saved_key = |i: &mut Interp, name: &str| {
+        let file = dir.join(name);
+        run(i, &format!("save stack as \"{}\"", file.display()));
+        let back = Stack::load(&file).unwrap();
+        let card = back.cards.iter().find(|c| c.name == "Settings").unwrap();
+        let f = card.parts.iter().find(|p| p.name == "Key").unwrap();
+        back.field_text(card.id, Layer::Card, f.id)
+    };
+    run(&mut i, "put \"DEMO_KEY\" into field \"Key\"");
+    assert_eq!(run(&mut i, "put the hilite of button \"Save key\""), "false");
+    assert_eq!(saved_key(&mut i, "Unchecked.rcstack"), "", "unchecked, no key is saved");
+    run(&mut i, "set the hilite of button \"Save key\" to true\nsend \"mouseUp\" to button \"Save key\"");
+    assert_eq!(saved_key(&mut i, "Checked.rcstack"), "DEMO_KEY", "checked, the key is saved");
+    run(&mut i, "set the hilite of button \"Save key\" to false\nsend \"mouseUp\" to button \"Save key\"");
+    assert_eq!(saved_key(&mut i, "Again.rcstack"), "", "unchecked again, it isn't");
+    let _ = std::fs::remove_dir_all(&dir);
+    // A key card's list click with nothing loaded does nothing.
+    run(&mut i, "go to card \"Earth from Afar\"");
+    assert!(!run(&mut i, "send \"mouseUp\" to field \"Times\"").starts_with("ERROR"));
+}
+
 #[test]
 fn the_swatches_stack() {
     // A stand-in for The Color API: colors by hex or rgb, Cobalt the one

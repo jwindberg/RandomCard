@@ -980,11 +980,13 @@ end mouseUp
   secrets: readable when Scripts read secrets is Yes, and a stack can set
   them to tokens it got its own way.
 
-The `examples/` folder has four stacks built on these: Web Ideas (a card
+The `examples/` folder has five stacks built on these: Web Ideas (a card
 for each section of [WEB_GUIDE.md](WEB_GUIDE.md)), ICNDB (a REST client
-for one service), PostCard (a small Postman), and Swatches (colors
-looked up, converted and explained with The Color API, and a tour of
-RandomCard's color features and sliders). Solitaire, beside them, plays
+for one service), PostCard (a small Postman), Swatches (colors looked
+up, converted and explained with The Color API, and a tour of
+RandomCard's color features and sliders), and NASA (a card for each of
+NASA's public services that answers, and a card where the user types
+their key, saved with the stack only if they check Save key). Solitaire, beside them, plays
 FreeCell, Klondike and Spider with playing cards as color icons, dragged
 with `the mouse` and `the mouseLoc`.
 

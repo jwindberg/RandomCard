@@ -740,5 +740,6 @@ sign-in from the stack comes straight back without asking.
 
 **Example stacks** in `examples/`: Web Ideas (a card for each section of
 this guide), ICNDB (a small REST client, sections 1–4), PostCard (a small
-Postman, for trying any request), and Swatches (colors from a web
-service, with sliders).
+Postman, for trying any request), Swatches (colors from a web
+service, with sliders), and NASA (a card for each of NASA's public
+services, with a key handed over for each request, as in section 9).

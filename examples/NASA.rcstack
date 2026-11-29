@@ -1,0 +1,3326 @@
+{
+  "format": 1,
+  "name": "NASA",
+  "script": "-- NASA: a card for each of NASA's public web services. The handlers\n-- here are shared by every card.\n\non openStack\n  set the httpTimeout to 30\n  pass openStack\nend openStack\n\n-- A request that didn't work: say why, in a dialog.\n-- Whether the Settings card has a key; if not, say so.\nfunction haveKey\n  if field \"Key\" of card \"Settings\" is not empty then return true\n  answer \"This card needs your NASA key: type it on the Settings card.\" with \"Cancel\" or \"Settings\"\n  if it is \"Settings\" then go to card \"Settings\"\n  return false\nend haveKey\n\non problem theResult, reply\n  if theResult contains \"429\" then\n    answer \"Too many requests with this key in the last hour.\" && ¬\n        \"DEMO_KEY is shared by everyone; a key of your own allows many more.\"\n    exit problem\n  end if\n  answer \"That didn't work:\" && theResult & nasaSays(reply)\nend problem\n\n-- NASA says why in its reply: api.nasa.gov's gateway as error.message\n-- (a key it doesn't know), the services behind it as msg or error.\n-- Only JSON is read: `json` of anything else is a script error.\nfunction nasaSays body\n  if char 1 of word 1 of body is not \"{\" then return empty\n  put key \"message\" of key \"error\" of json body into why\n  if why is empty then put key \"msg\" of json body into why\n  if why is empty then put key \"error\" of json body into why\n  if why is empty then return empty\n  return return & return & \"NASA says:\" && why\nend nasaSays\n\n-- A date as the services want it, 2026-11-29: today, or days before.\nfunction isoDate daysAgo\n  put the seconds - daysAgo * 86400 into s\n  convert s to dateItems\n  return item 1 of s & \"-\" & twoDigits(item 2 of s) & \"-\" & twoDigits(item 3 of s)\nend isoDate\n\nfunction twoDigits n\n  if n < 10 then return \"0\" & n\n  return n\nend twoDigits\n\n-- Text without its HTML tags, as some services send highlights.\nfunction stripTags t\n  put empty into out\n  repeat\n    put offset(\"<\", t) into lt\n    if lt is 0 then exit repeat\n    put char 1 to lt - 1 of t after out\n    delete char 1 to lt of t\n    put offset(\">\", t) into gt\n    if gt is 0 then exit repeat\n    delete char 1 to gt of t\n  end repeat\n  return out & t\nend stripTags\n\n-- The line of a list field that was clicked, or 0.\nfunction clickedLine\n  if the clickLine is empty then return 0\n  return word 2 of the clickLine\nend clickedLine",
+  "width": 640,
+  "height": 480,
+  "next_id": 174,
+  "backgrounds": [
+    {
+      "id": 1,
+      "name": "Main",
+      "script": "",
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 2,
+          "kind": "Button",
+          "name": "Contents",
+          "rect": {
+            "left": 20,
+            "top": 446,
+            "right": 110,
+            "bottom": 470
+          },
+          "script": "on mouseUp\n  visual effect dissolve fast\n  go to card \"Contents\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 3,
+          "kind": "Button",
+          "name": "◀",
+          "rect": {
+            "left": 120,
+            "top": 446,
+            "right": 160,
+            "bottom": 470
+          },
+          "script": "on mouseUp\n  visual effect scroll right fast\n  go to previous card\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 4,
+          "kind": "Button",
+          "name": "▶",
+          "rect": {
+            "left": 166,
+            "top": 446,
+            "right": 206,
+            "bottom": 470
+          },
+          "script": "on mouseUp\n  visual effect scroll left fast\n  go to next card\nend mouseUp",
+          "style": "RoundRect"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "name": "NASA",
+      "description": "api.nasa.gov: APOD, Asteroids, DONKI, EPIC and InSight, with each user's own key",
+      "elements": [
+        {
+          "name": "Type",
+          "value": "Key",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "URL",
+          "value": "https://api.nasa.gov",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "Send as",
+          "value": "Query",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "Key name",
+          "value": "api_key",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "Key",
+          "value": "",
+          "given": "Open",
+          "hint": "A key of your own from api.nasa.gov, or DEMO_KEY"
+        },
+        {
+          "name": "Remember",
+          "value": "This session",
+          "given": "Default",
+          "hint": ""
+        }
+      ],
+      "headers": []
+    },
+    {
+      "name": "EPIC Archive",
+      "description": "The EPIC camera's pictures, which need no key",
+      "elements": [
+        {
+          "name": "Type",
+          "value": "None",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "URL",
+          "value": "https://epic.gsfc.nasa.gov/archive",
+          "given": "Fixed",
+          "hint": ""
+        }
+      ],
+      "headers": []
+    },
+    {
+      "name": "Images",
+      "description": "The NASA Image and Video Library",
+      "elements": [
+        {
+          "name": "Type",
+          "value": "None",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "URL",
+          "value": "https://images-api.nasa.gov",
+          "given": "Fixed",
+          "hint": ""
+        }
+      ],
+      "headers": []
+    },
+    {
+      "name": "EONET",
+      "description": "Natural events, from NASA's Earth Observatory",
+      "elements": [
+        {
+          "name": "Type",
+          "value": "None",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "URL",
+          "value": "https://eonet.gsfc.nasa.gov/api/v3",
+          "given": "Fixed",
+          "hint": ""
+        }
+      ],
+      "headers": []
+    },
+    {
+      "name": "GIBS",
+      "description": "Pictures of the whole Earth from satellites, by day",
+      "elements": [
+        {
+          "name": "Type",
+          "value": "None",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "URL",
+          "value": "https://wvs.earthdata.nasa.gov/api/v1",
+          "given": "Fixed",
+          "hint": ""
+        }
+      ],
+      "headers": []
+    },
+    {
+      "name": "Trek",
+      "description": "Maps of the Moon and Mars, from the Trek portals",
+      "elements": [
+        {
+          "name": "Type",
+          "value": "None",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "URL",
+          "value": "https://trek.nasa.gov/tiles",
+          "given": "Fixed",
+          "hint": ""
+        }
+      ],
+      "headers": []
+    },
+    {
+      "name": "JPL",
+      "description": "JPL's Solar System Dynamics: fireballs and close approaches",
+      "elements": [
+        {
+          "name": "Type",
+          "value": "None",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "URL",
+          "value": "https://ssd-api.jpl.nasa.gov",
+          "given": "Fixed",
+          "hint": ""
+        }
+      ],
+      "headers": []
+    },
+    {
+      "name": "Exoplanets",
+      "description": "The NASA Exoplanet Archive, at Caltech",
+      "elements": [
+        {
+          "name": "Type",
+          "value": "None",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "URL",
+          "value": "https://exoplanetarchive.ipac.caltech.edu",
+          "given": "Fixed",
+          "hint": ""
+        }
+      ],
+      "headers": []
+    },
+    {
+      "name": "TLE",
+      "description": "Satellites' orbits as two-line elements",
+      "elements": [
+        {
+          "name": "Type",
+          "value": "None",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "URL",
+          "value": "https://tle.ivanstanojevic.me/api",
+          "given": "Fixed",
+          "hint": ""
+        }
+      ],
+      "headers": []
+    },
+    {
+      "name": "Tech Transfer",
+      "description": "NASA's patents, software and spinoffs",
+      "elements": [
+        {
+          "name": "Type",
+          "value": "None",
+          "given": "Fixed",
+          "hint": ""
+        },
+        {
+          "name": "URL",
+          "value": "https://technology.nasa.gov/api/api",
+          "given": "Fixed",
+          "hint": ""
+        }
+      ],
+      "headers": []
+    }
+  ],
+  "cards": [
+    {
+      "id": 5,
+      "name": "Contents",
+      "script": "",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 6,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 20,
+            "right": 620,
+            "bottom": 64
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "NASA Open APIs",
+          "text_size": 34,
+          "text_style": "bold",
+          "text_align": "Center",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 7,
+          "kind": "Field",
+          "name": "Subtitle",
+          "rect": {
+            "left": 20,
+            "top": 66,
+            "right": 620,
+            "bottom": 88
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Pictures, asteroids, space weather and more, straight from NASA",
+          "text_size": 14,
+          "text_style": "italic",
+          "text_align": "Center",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 8,
+          "kind": "Field",
+          "name": "Welcome",
+          "rect": {
+            "left": 60,
+            "top": 100,
+            "right": 580,
+            "bottom": 140
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "“The objective of this site is to make NASA data, including imagery, eminently accessible to application developers.” — api.nasa.gov",
+          "text_size": 12,
+          "text_style": "italic",
+          "text_align": "Center",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 9,
+          "kind": "Field",
+          "name": "Not NASA",
+          "rect": {
+            "left": 220,
+            "top": 450,
+            "right": 620,
+            "bottom": 466
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "This stack isn't made by NASA: it uses their public APIs.",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 10,
+          "kind": "Image",
+          "name": "Blue Marble",
+          "rect": {
+            "left": 60,
+            "top": 156,
+            "right": 260,
+            "bottom": 356
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "https://images-assets.nasa.gov/image/as17-148-22727/as17-148-22727~small.jpg",
+          "dont_save": false,
+          "fit": "Fit"
+        },
+        {
+          "id": 11,
+          "kind": "Field",
+          "name": "Credit",
+          "rect": {
+            "left": 40,
+            "top": 360,
+            "right": 280,
+            "bottom": 392
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "The Blue Marble: Earth from Apollo 17, December 7, 1972. Photo: NASA.",
+          "text_size": 10,
+          "text_style": "italic",
+          "text_align": "Center",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 12,
+          "kind": "Field",
+          "name": "Cards",
+          "rect": {
+            "left": 330,
+            "top": 150,
+            "right": 600,
+            "bottom": 436
+          },
+          "script": "-- Click a card's name to go to it: line n is card n + 1.\non mouseUp\n  put clickedLine() into n\n  if n < 1 or n > the number of lines of me then exit mouseUp\n  visual effect dissolve fast\n  go to card (n + 1)\nend mouseUp",
+          "style": "Transparent",
+          "contents": "Settings\nPicture of the Day\nAsteroids\nSpace Weather\nEarth from Afar\nMars Weather\nImage Library\nNatural Events\nEarth Today\nMoon and Mars\nFireballs\nExoplanets\nSatellites\nPatents and Spinoffs",
+          "text_size": 13,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": true,
+          "auto_select": true
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Settings",
+      "script": "-- The key stays in this card's Key field, Secure Text: on screen as\n-- dots. Each card that asks api.nasa.gov checks it's there (haveKey, in\n-- the stack's script) and hands it to the connection with its request.",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 14,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Settings",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 15,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "For the cards that use api.nasa.gov",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 16,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 124
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Five of the cards ask api.nasa.gov, which wants a key: free, from its \"Generate API Key\" form. Until you have one, DEMO_KEY works, shared by everyone, for about 30 requests an hour. Type your key in the field below, and the cards use it.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 17,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 18,
+          "kind": "Field",
+          "name": "Key Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 60,
+            "bottom": 158
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Key",
+          "text_size": 12,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 19,
+          "kind": "Field",
+          "name": "Key",
+          "rect": {
+            "left": 60,
+            "top": 136,
+            "right": 620,
+            "bottom": 160
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "secure_text": true,
+          "dont_save": true
+        },
+        {
+          "id": 20,
+          "kind": "Button",
+          "name": "Save key",
+          "rect": {
+            "left": 20,
+            "top": 170,
+            "right": 200,
+            "bottom": 190
+          },
+          "script": "-- Save key is the Key field's own Don't Save, turned around: checked, the\n-- field is saved with the stack, the key in it too.\non mouseUp\n  set the dontSave of field \"Key\" to not the hilite of me\nend mouseUp",
+          "style": "CheckBox",
+          "auto_hilite": true,
+          "text_align": "Left"
+        },
+        {
+          "id": 21,
+          "kind": "Field",
+          "name": "Save Means",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 620,
+            "bottom": 226
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Checked, the key is saved with the stack, so it's there next time; anyone you give your copy to gets it too. Unchecked, no key is saved.",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 22,
+          "kind": "Button",
+          "name": "Get a Key at api.nasa.gov",
+          "rect": {
+            "left": 20,
+            "top": 236,
+            "right": 250,
+            "bottom": 262
+          },
+          "script": "on mouseUp\n  open url \"https://api.nasa.gov/\"\n  if the result is not empty then answer the result\nend mouseUp",
+          "style": "RoundRect"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "Picture of the Day",
+      "script": "on openCard\n  if field \"Date\" is empty then put isoDate(0) into field \"Date\"\nend openCard",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 24,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Picture of the Day",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 25,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "api.nasa.gov · uses your key · APOD",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 26,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "A picture of the universe each day since 1995, explained by an astronomer. Give a date, or keep today's. NASA's APOD service has been failing about half the time; if it says Internal Service Error, try again.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 27,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 28,
+          "kind": "Field",
+          "name": "Date Label",
+          "rect": {
+            "left": 20,
+            "top": 114,
+            "right": 60,
+            "bottom": 132
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Date",
+          "text_size": 12,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 29,
+          "kind": "Field",
+          "name": "Date",
+          "rect": {
+            "left": 60,
+            "top": 110,
+            "right": 180,
+            "bottom": 134
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": true
+        },
+        {
+          "id": 30,
+          "kind": "Button",
+          "name": "Show",
+          "rect": {
+            "left": 190,
+            "top": 109,
+            "right": 270,
+            "bottom": 135
+          },
+          "script": "on mouseUp\n  if not haveKey() then exit mouseUp\n  put \"/planetary/apod?date=\" & field \"Date\" into path\n  put \"GET https://api.nasa.gov\" & path into field \"Sent\"\n  set setting \"Key\" of connection \"NASA\" to field \"Key\" of card \"Settings\"\n  put url path with connection \"NASA\" into reply\n  put the result into trouble\n  set setting \"Key\" of connection \"NASA\" to empty\n  if trouble is not empty then\n    problem trouble, reply\n    exit mouseUp\n  end if\n  put key \"title\" of json reply & return & key \"date\" of json reply into info\n  if key \"copyright\" of json reply is not empty then\n    put return & \"© \" & key \"copyright\" of json reply after info\n  end if\n  put return & return & key \"explanation\" of json reply after info\n  if key \"media_type\" of json reply is \"image\" then\n    put key \"url\" of json reply into image \"Picture\"\n  else\n    put empty into image \"Picture\"\n    put return & return & \"Not a picture today, but a\" && key \"media_type\" of json reply & \":\" && ¬\n        key \"url\" of json reply after info\n  end if\n  put info into field \"Reply\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 31,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 32,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 33,
+          "kind": "Field",
+          "name": "Reply",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 300,
+            "bottom": 440
+          },
+          "script": "",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 34,
+          "kind": "Image",
+          "name": "Picture",
+          "rect": {
+            "left": 310,
+            "top": 192,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "on imageLoaded\n  put \"The picture came.\" into field \"Status\"\nend imageLoaded\n\non imageFailed source, why\n  put \"No picture:\" && why into field \"Status\"\nend imageFailed",
+          "style": "Transparent",
+          "contents": "",
+          "dont_save": true,
+          "fit": "Fit"
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "name": "Asteroids",
+      "script": "on openCard\n  if field \"Date\" is empty then put isoDate(0) into field \"Date\"\nend openCard",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 36,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Asteroids",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 37,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "api.nasa.gov · uses your key · Asteroids NeoWs",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 38,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "The asteroids passing Earth on a day: how big, how near (a lunar distance is as far as the Moon), and whether they're potentially hazardous, which only means big and with an orbit that comes close.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 39,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 40,
+          "kind": "Field",
+          "name": "Date Label",
+          "rect": {
+            "left": 20,
+            "top": 114,
+            "right": 60,
+            "bottom": 132
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Date",
+          "text_size": 12,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 41,
+          "kind": "Field",
+          "name": "Date",
+          "rect": {
+            "left": 60,
+            "top": 110,
+            "right": 180,
+            "bottom": 134
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": true
+        },
+        {
+          "id": 42,
+          "kind": "Button",
+          "name": "Look",
+          "rect": {
+            "left": 190,
+            "top": 109,
+            "right": 270,
+            "bottom": 135
+          },
+          "script": "-- One day's asteroids: their size, and how near they pass, in lunar\n-- distances (1 is as far as the Moon).\non mouseUp\n  if not haveKey() then exit mouseUp\n  put field \"Date\" into d\n  put \"/neo/rest/v1/feed?start_date=\" & d & \"&end_date=\" & d into path\n  put \"GET https://api.nasa.gov\" & path into field \"Sent\"\n  set setting \"Key\" of connection \"NASA\" to field \"Key\" of card \"Settings\"\n  put url path with connection \"NASA\" into reply\n  put the result into trouble\n  set setting \"Key\" of connection \"NASA\" to empty\n  if trouble is not empty then\n    problem trouble, reply\n    exit mouseUp\n  end if\n  put key d of key \"near_earth_objects\" of json reply into day\n  put empty into out\n  repeat with i = 1 to the number of elements of json day\n    put element i of json day into a\n    put key \"estimated_diameter\" of json a into sizes\n    put round(key \"estimated_diameter_max\" of key \"meters\" of json sizes) into across\n    put key \"close_approach_data\" of json a into approaches\n    put element 1 of json approaches into nearest\n    put round(key \"lunar\" of key \"miss_distance\" of json nearest * 10) / 10 into far\n    put key \"name\" of json a & \": up to\" && across && \"m across, passing at\" && far && \"lunar distances\" into ln\n    if key \"is_potentially_hazardous_asteroid\" of json a is \"true\" then put \" (potentially hazardous)\" after ln\n    put ln & return after out\n  end repeat\n  put the number of elements of json day && \"asteroids pass Earth on\" && d & \":\" & return & return & out into field \"Reply\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 43,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 44,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 45,
+          "kind": "Field",
+          "name": "Reply",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "name": "Space Weather",
+      "script": "-- Each kind of event says different things: the time, then what matters.\non showEvents kind, reply\n  put empty into out\n  repeat with i = 1 to the number of elements of json reply\n    put element i of json reply into e\n    if kind is \"CME\" then\n      put key \"startTime\" of json e & \": \" & key \"note\" of json e into ln\n    else if kind is \"GST\" then\n      put key \"allKpIndex\" of json e into kps\n      put 0 into kp\n      repeat with k = 1 to the number of elements of json kps\n        put element k of json kps into reading\n        put max(kp, key \"kpIndex\" of json reading) into kp\n      end repeat\n      put key \"startTime\" of json e & \": a geomagnetic storm, Kp up to\" && kp into ln\n    else\n      put key \"messageIssueTime\" of json e & \":\" && key \"messageType\" of json e & return & ¬\n          char 1 to 400 of key \"messageBody\" of json e & \"…\" & return into ln\n    end if\n    put ln & return after out\n  end repeat\n  if out is empty then put \"None in the last 30 days.\" into out\n  put out into field \"Reply\"\nend showEvents",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 47,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Space Weather",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 48,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "api.nasa.gov · uses your key · DONKI",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 49,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "The Sun's storms over the last 30 days, from NASA's space weather center: clouds of plasma it throws out (CMEs), the storms they stir in Earth's magnetic field, and the alerts sent.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 50,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 51,
+          "kind": "Button",
+          "name": "CMEs",
+          "rect": {
+            "left": 20,
+            "top": 109,
+            "right": 170,
+            "bottom": 135
+          },
+          "script": "-- Coronal mass ejections over the last 30 days.\non mouseUp\n  if not haveKey() then exit mouseUp\n  put \"/DONKI/CME?startDate=\" & isoDate(30) & \"&endDate=\" & isoDate(0) into path\n  put \"GET https://api.nasa.gov\" & path into field \"Sent\"\n  set setting \"Key\" of connection \"NASA\" to field \"Key\" of card \"Settings\"\n  put url path with connection \"NASA\" into reply\n  put the result into trouble\n  set setting \"Key\" of connection \"NASA\" to empty\n  if trouble is not empty then\n    problem trouble, reply\n    exit mouseUp\n  end if\n  showEvents \"CME\", reply\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 52,
+          "kind": "Button",
+          "name": "Geomagnetic Storms",
+          "rect": {
+            "left": 180,
+            "top": 109,
+            "right": 330,
+            "bottom": 135
+          },
+          "script": "-- Geomagnetic storms over the last 30 days.\non mouseUp\n  if not haveKey() then exit mouseUp\n  put \"/DONKI/GST?startDate=\" & isoDate(30) & \"&endDate=\" & isoDate(0) into path\n  put \"GET https://api.nasa.gov\" & path into field \"Sent\"\n  set setting \"Key\" of connection \"NASA\" to field \"Key\" of card \"Settings\"\n  put url path with connection \"NASA\" into reply\n  put the result into trouble\n  set setting \"Key\" of connection \"NASA\" to empty\n  if trouble is not empty then\n    problem trouble, reply\n    exit mouseUp\n  end if\n  showEvents \"GST\", reply\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 53,
+          "kind": "Button",
+          "name": "Alerts",
+          "rect": {
+            "left": 340,
+            "top": 109,
+            "right": 490,
+            "bottom": 135
+          },
+          "script": "-- The alerts the center sent over the last 30 days.\non mouseUp\n  if not haveKey() then exit mouseUp\n  put \"/DONKI/notifications?startDate=\" & isoDate(30) & \"&endDate=\" & isoDate(0) into path\n  put \"GET https://api.nasa.gov\" & path into field \"Sent\"\n  set setting \"Key\" of connection \"NASA\" to field \"Key\" of card \"Settings\"\n  put url path with connection \"NASA\" into reply\n  put the result into trouble\n  set setting \"Key\" of connection \"NASA\" to empty\n  if trouble is not empty then\n    problem trouble, reply\n    exit mouseUp\n  end if\n  showEvents \"notifications\", reply\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 54,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 55,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 56,
+          "kind": "Field",
+          "name": "Reply",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "name": "Earth from Afar",
+      "script": "on showPicture n\n  put element n of json field \"Data\" into p\n  put key \"date\" of json p into d -- 2026-11-26 00:03:42\n  put \"/natural/\" & char 1 to 4 of d & \"/\" & char 6 to 7 of d & \"/\" & char 9 to 10 of d & ¬\n      \"/jpg/\" & key \"image\" of json p & \".jpg\" into path\n  put \"GET\" && setting \"URL\" of connection \"EPIC Archive\" & path into field \"Sent\"\n  put key \"caption\" of json p into field \"Reply\"\n  put setting \"URL\" of connection \"EPIC Archive\" & path into image \"Picture\"\nend showPicture",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 58,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Earth from Afar",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 59,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "api.nasa.gov · uses your key · EPIC",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 60,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "The whole day side of Earth, from a camera a million miles away, about a dozen times a day. Get the latest day's pictures, then click a time to see that one.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 61,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 62,
+          "kind": "Button",
+          "name": "Latest Pictures",
+          "rect": {
+            "left": 20,
+            "top": 109,
+            "right": 170,
+            "bottom": 135
+          },
+          "script": "-- The latest day's pictures from the EPIC camera, a million miles out\n-- where Earth's and the Sun's pulls balance, so it always sees the day\n-- side. The list needs the key; the pictures themselves don't.\non mouseUp\n  if not haveKey() then exit mouseUp\n  put \"GET https://api.nasa.gov/EPIC/api/natural\" into field \"Sent\"\n  set setting \"Key\" of connection \"NASA\" to field \"Key\" of card \"Settings\"\n  put url \"/EPIC/api/natural\" with connection \"NASA\" into reply\n  put the result into trouble\n  set setting \"Key\" of connection \"NASA\" to empty\n  if trouble is not empty then\n    problem trouble, reply\n    exit mouseUp\n  end if\n  put reply into field \"Data\"\n  put empty into out\n  repeat with i = 1 to the number of elements of json reply\n    put element i of json reply into p\n    put key \"date\" of json p & return after out\n  end repeat\n  put out into field \"Times\"\n  showPicture 1\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 63,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 64,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 65,
+          "kind": "Field",
+          "name": "Times",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 200,
+            "bottom": 330
+          },
+          "script": "on mouseUp\n  if clickedLine() > 0 then showPicture clickedLine()\nend mouseUp",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": true,
+          "dont_save": true,
+          "auto_select": true
+        },
+        {
+          "id": 66,
+          "kind": "Field",
+          "name": "Reply",
+          "rect": {
+            "left": 20,
+            "top": 336,
+            "right": 200,
+            "bottom": 440
+          },
+          "script": "",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 67,
+          "kind": "Image",
+          "name": "Picture",
+          "rect": {
+            "left": 210,
+            "top": 192,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "on imageLoaded\n  put \"The picture came.\" into field \"Status\"\nend imageLoaded\n\non imageFailed source, why\n  put \"No picture:\" && why into field \"Status\"\nend imageFailed",
+          "style": "Transparent",
+          "contents": "",
+          "dont_save": true,
+          "fit": "Fit"
+        },
+        {
+          "id": 68,
+          "kind": "Field",
+          "name": "Data",
+          "rect": {
+            "left": 600,
+            "top": 4,
+            "right": 620,
+            "bottom": 10
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 9,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true,
+          "visible": false
+        }
+      ]
+    },
+    {
+      "id": 69,
+      "name": "Mars Weather",
+      "script": "",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 70,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Mars Weather",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 71,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "api.nasa.gov · uses your key · InSight",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 72,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "The InSight lander measured the weather on Mars until its reports stopped in October 2020, and the mission ended in 2022. The service still answers, with its last week.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 73,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 74,
+          "kind": "Button",
+          "name": "Last Reports",
+          "rect": {
+            "left": 20,
+            "top": 109,
+            "right": 150,
+            "bottom": 135
+          },
+          "script": "-- InSight's last weather reports. A sol is a Martian day; temperatures\n-- are in °C, pressure in pascals, wind in metres a second.\non mouseUp\n  if not haveKey() then exit mouseUp\n  put \"GET https://api.nasa.gov/insight_weather/?feedtype=json&ver=1.0\" into field \"Sent\"\n  set setting \"Key\" of connection \"NASA\" to field \"Key\" of card \"Settings\"\n  put url \"/insight_weather/?feedtype=json&ver=1.0\" with connection \"NASA\" into reply\n  put the result into trouble\n  set setting \"Key\" of connection \"NASA\" to empty\n  if trouble is not empty then\n    problem trouble, reply\n    exit mouseUp\n  end if\n  put key \"sol_keys\" of json reply into sols\n  put empty into out\n  repeat with i = 1 to the number of elements of json sols\n    put element i of json sols into sol\n    put key sol of json reply into w\n    put \"Sol\" && sol & \", from\" && char 1 to 10 of key \"First_UTC\" of json w & \":\" into ln\n    put key \"AT\" of json w into air\n    if air is not empty then\n      put return & \"  air\" && round(key \"mn\" of json air) && \"to\" && round(key \"mx\" of json air) & \"°C\" after ln\n    end if\n    put key \"PRE\" of json w into pres\n    if pres is not empty then put return & \"  pressure\" && round(key \"av\" of json pres) && \"Pa\" after ln\n    put key \"HWS\" of json w into wind\n    if wind is not empty then put return & \"  wind\" && round(key \"av\" of json wind * 10) / 10 && \"m/s\" after ln\n    put ln & return & return after out\n  end repeat\n  put out into field \"Reply\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 75,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 76,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 77,
+          "kind": "Field",
+          "name": "Reply",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        }
+      ]
+    },
+    {
+      "id": 78,
+      "name": "Image Library",
+      "script": "",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 79,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Image Library",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 80,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "images-api.nasa.gov · no key needed · NASA Image and Video Library",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 81,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "NASA's archive of photographs, from Mercury to the James Webb telescope. Search, then click a title to see the picture.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 82,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 83,
+          "kind": "Field",
+          "name": "Search Label",
+          "rect": {
+            "left": 20,
+            "top": 114,
+            "right": 70,
+            "bottom": 132
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Search",
+          "text_size": 12,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 84,
+          "kind": "Field",
+          "name": "Search",
+          "rect": {
+            "left": 70,
+            "top": 110,
+            "right": 300,
+            "bottom": 134
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "apollo 11",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": true
+        },
+        {
+          "id": 85,
+          "kind": "Button",
+          "name": "Search",
+          "rect": {
+            "left": 310,
+            "top": 109,
+            "right": 390,
+            "bottom": 135
+          },
+          "script": "on mouseUp\n  put \"/search?media_type=image&page_size=25&q=\" & urlEncode(field \"Search\") into path\n  put \"GET https://images-api.nasa.gov\" & path into field \"Sent\"\n  put url path with connection \"Images\" into reply\n  if the result is not empty then\n    problem the result, reply\n    exit mouseUp\n  end if\n  put key \"items\" of key \"collection\" of json reply into items\n  put items into field \"Data\"\n  put empty into out\n  repeat with i = 1 to the number of elements of json items\n    put element i of json items into found\n    put key \"data\" of json found into about\n    put element 1 of json about into d\n    put key \"title\" of json d && \"(\" & char 1 to 4 of key \"date_created\" of json d & \")\" & return after out\n  end repeat\n  if out is empty then put \"Nothing found.\" into out\n  put out into field \"Titles\"\n  put empty into field \"Reply\"\n  put empty into image \"Picture\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 86,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 87,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 88,
+          "kind": "Field",
+          "name": "Titles",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 300,
+            "bottom": 330
+          },
+          "script": "-- A picture's links come in sizes; the small one is enough here.\non mouseUp\n  put clickedLine() into n\n  if n < 1 then exit mouseUp\n  put element n of json field \"Data\" into found\n  put key \"data\" of json found into about\n  put element 1 of json about into d\n  put key \"links\" of json found into links\n  put empty into src\n  repeat with i = 1 to the number of elements of json links\n    put element i of json links into link\n    put key \"href\" of json link into h\n    if src is empty or h contains \"~small\" then put h into src\n  end repeat\n  put key \"description\" of json d into field \"Reply\"\n  put src into image \"Picture\"\nend mouseUp",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": true,
+          "dont_save": true,
+          "auto_select": true
+        },
+        {
+          "id": 89,
+          "kind": "Field",
+          "name": "Reply",
+          "rect": {
+            "left": 20,
+            "top": 336,
+            "right": 300,
+            "bottom": 440
+          },
+          "script": "",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 90,
+          "kind": "Image",
+          "name": "Picture",
+          "rect": {
+            "left": 310,
+            "top": 192,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "on imageLoaded\n  put \"The picture came.\" into field \"Status\"\nend imageLoaded\n\non imageFailed source, why\n  put \"No picture:\" && why into field \"Status\"\nend imageFailed",
+          "style": "Transparent",
+          "contents": "",
+          "dont_save": true,
+          "fit": "Fit"
+        },
+        {
+          "id": 91,
+          "kind": "Field",
+          "name": "Data",
+          "rect": {
+            "left": 600,
+            "top": 4,
+            "right": 620,
+            "bottom": 10
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 9,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true,
+          "visible": false
+        }
+      ]
+    },
+    {
+      "id": 92,
+      "name": "Natural Events",
+      "script": "",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 93,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Natural Events",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 94,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "eonet.gsfc.nasa.gov · no key needed · EONET",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 95,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Wildfires, storms, volcanoes and icebergs happening now, as NASA's Earth Observatory tracks them. Click one for where it is.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 96,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 97,
+          "kind": "Button",
+          "name": "Happening Now",
+          "rect": {
+            "left": 20,
+            "top": 109,
+            "right": 160,
+            "bottom": 135
+          },
+          "script": "on mouseUp\n  put \"/events?status=open&limit=30\" into path\n  put \"GET https://eonet.gsfc.nasa.gov/api/v3\" & path into field \"Sent\"\n  put url path with connection \"EONET\" into reply\n  if the result is not empty then\n    problem the result, reply\n    exit mouseUp\n  end if\n  put key \"events\" of json reply into events\n  put events into field \"Data\"\n  put empty into out\n  repeat with i = 1 to the number of elements of json events\n    put element i of json events into e\n    put key \"categories\" of json e into kinds\n    put element 1 of json kinds into c\n    put key \"title\" of json c & \":\" && key \"title\" of json e & return after out\n  end repeat\n  put out into field \"Events\"\n  put empty into field \"Reply\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 98,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 99,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 100,
+          "kind": "Field",
+          "name": "Events",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 620,
+            "bottom": 330
+          },
+          "script": "-- An event's places and times: one for a fire, a track for a storm.\non mouseUp\n  put clickedLine() into n\n  if n < 1 then exit mouseUp\n  put element n of json field \"Data\" into e\n  put key \"title\" of json e into info\n  if key \"description\" of json e is not empty then put return & key \"description\" of json e after info\n  put key \"geometry\" of json e into places\n  put element last of json places into latest\n  put key \"coordinates\" of json latest into spot\n  put return & return & \"Last seen\" && key \"date\" of json latest & \", at longitude\" && ¬\n      element 1 of json spot & \", latitude\" && element 2 of json spot after info\n  if key \"magnitudeValue\" of json latest is not empty then\n    put return & key \"magnitudeValue\" of json latest && key \"magnitudeUnit\" of json latest after info\n  end if\n  put return & return & key \"link\" of json e after info\n  put info into field \"Reply\"\nend mouseUp",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": true,
+          "dont_save": true,
+          "auto_select": true
+        },
+        {
+          "id": 101,
+          "kind": "Field",
+          "name": "Reply",
+          "rect": {
+            "left": 20,
+            "top": 336,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 102,
+          "kind": "Field",
+          "name": "Data",
+          "rect": {
+            "left": 600,
+            "top": 4,
+            "right": 620,
+            "bottom": 10
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 9,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true,
+          "visible": false
+        }
+      ]
+    },
+    {
+      "id": 103,
+      "name": "Earth Today",
+      "script": "-- Yesterday's picture, since today's isn't finished until the day is.\non openCard\n  if field \"Date\" is empty then put isoDate(1) into field \"Date\"\nend openCard\n\non showEarth layer, theDate\n  put \"/snapshot?REQUEST=GetSnapshot&LAYERS=\" & layer & \"&CRS=EPSG:4326&TIME=\" & theDate & ¬\n      \"&BBOX=-90,-180,90,180&FORMAT=image/jpeg&WIDTH=1160&HEIGHT=580\" into path\n  put setting \"URL\" of connection \"GIBS\" & path into src\n  put \"GET\" && src into field \"Sent\"\n  put src into image \"Picture\"\nend showEarth",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 104,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Earth Today",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 105,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "wvs.earthdata.nasa.gov · no key needed · GIBS",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 106,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "The whole Earth on one day, stitched from a satellite's passes: true color by day, or the lights at night (a 2016 composite).",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 107,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 108,
+          "kind": "Field",
+          "name": "Date Label",
+          "rect": {
+            "left": 20,
+            "top": 114,
+            "right": 60,
+            "bottom": 132
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Date",
+          "text_size": 12,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 109,
+          "kind": "Field",
+          "name": "Date",
+          "rect": {
+            "left": 60,
+            "top": 110,
+            "right": 180,
+            "bottom": 134
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": true
+        },
+        {
+          "id": 110,
+          "kind": "Button",
+          "name": "True Color",
+          "rect": {
+            "left": 190,
+            "top": 109,
+            "right": 300,
+            "bottom": 135
+          },
+          "script": "on mouseUp\n  showEarth \"MODIS_Terra_CorrectedReflectance_TrueColor\", field \"Date\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 111,
+          "kind": "Button",
+          "name": "Night Lights",
+          "rect": {
+            "left": 310,
+            "top": 109,
+            "right": 420,
+            "bottom": 135
+          },
+          "script": "-- The night lights are a composite, made for 2012 and 2016 only.\non mouseUp\n  showEarth \"VIIRS_Black_Marble\", \"2016-01-01\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 112,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 113,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 114,
+          "kind": "Image",
+          "name": "Picture",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "on imageLoaded\n  put \"The picture came.\" into field \"Status\"\nend imageLoaded\n\non imageFailed source, why\n  put \"No picture:\" && why into field \"Status\"\nend imageFailed",
+          "style": "Transparent",
+          "contents": "",
+          "dont_save": true,
+          "fit": "Fit"
+        }
+      ]
+    },
+    {
+      "id": 115,
+      "name": "Moon and Mars",
+      "script": "-- A map's first level is two tiles: the western half and the eastern.\non showMap body, layer\n  put \"/\" & body & \"/EQ/\" & layer & \"/1.0.0/default/default028mm/0/0/\" into path\n  put setting \"URL\" of connection \"Trek\" & path into src\n  put \"GET\" && src & \"0.jpg and 1.jpg\" into field \"Sent\"\n  put src & \"0.jpg\" into image \"West\"\n  put src & \"1.jpg\" into image \"East\"\nend showMap",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 116,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Moon and Mars",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 117,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "trek.nasa.gov · no key needed · Moon Trek and Mars Trek",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 118,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Maps of the whole Moon, from the Lunar Reconnaissance Orbiter, and of Mars, from the Viking orbiters: the first level of the tiles that the Trek portals zoom into.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 119,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 120,
+          "kind": "Button",
+          "name": "Moon",
+          "rect": {
+            "left": 20,
+            "top": 109,
+            "right": 120,
+            "bottom": 135
+          },
+          "script": "on mouseUp\n  showMap \"Moon\", \"LRO_WAC_Mosaic_Global_303ppd_v02\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 121,
+          "kind": "Button",
+          "name": "Mars",
+          "rect": {
+            "left": 130,
+            "top": 109,
+            "right": 230,
+            "bottom": 135
+          },
+          "script": "on mouseUp\n  showMap \"Mars\", \"Mars_Viking_MDIM21_ClrMosaic_global_232m\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 122,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 123,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 124,
+          "kind": "Image",
+          "name": "West",
+          "rect": {
+            "left": 80,
+            "top": 196,
+            "right": 320,
+            "bottom": 436
+          },
+          "script": "on imageLoaded\n  put \"The picture came.\" into field \"Status\"\nend imageLoaded\n\non imageFailed source, why\n  put \"No picture:\" && why into field \"Status\"\nend imageFailed",
+          "style": "Transparent",
+          "contents": "",
+          "dont_save": true,
+          "fit": "Fit"
+        },
+        {
+          "id": 125,
+          "kind": "Image",
+          "name": "East",
+          "rect": {
+            "left": 320,
+            "top": 196,
+            "right": 560,
+            "bottom": 436
+          },
+          "script": "on imageLoaded\n  put \"The picture came.\" into field \"Status\"\nend imageLoaded\n\non imageFailed source, why\n  put \"No picture:\" && why into field \"Status\"\nend imageFailed",
+          "style": "Transparent",
+          "contents": "",
+          "dont_save": true,
+          "fit": "Fit"
+        }
+      ]
+    },
+    {
+      "id": 126,
+      "name": "Fireballs",
+      "script": "",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 127,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Fireballs",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 128,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "ssd-api.jpl.nasa.gov · no key needed · SSD/CNEOS",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 129,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Rocks from space that burned up bright enough for government sensors to see, and the asteroids that will pass nearest Earth in the next two months, from JPL.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 130,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 131,
+          "kind": "Button",
+          "name": "Fireballs",
+          "rect": {
+            "left": 20,
+            "top": 109,
+            "right": 130,
+            "bottom": 135
+          },
+          "script": "-- Fireballs: when, where, and the energy that reached the ground, in\n-- kilotons of TNT. The data comes as rows, its fields named once.\non mouseUp\n  put \"/fireball.api?limit=25\" into path\n  put \"GET https://ssd-api.jpl.nasa.gov\" & path into field \"Sent\"\n  put url path with connection \"JPL\" into reply\n  if the result is not empty then\n    problem the result, reply\n    exit mouseUp\n  end if\n  put key \"data\" of json reply into rows\n  put empty into out\n  repeat with i = 1 to the number of elements of json rows\n    put element i of json rows into r\n    put element 1 of json r & \":\" && element 3 of json r && \"kt\" into ln\n    if element 4 of json r is not empty then\n      put \", at\" && element 4 of json r & element 5 of json r && element 6 of json r & element 7 of json r after ln\n    end if\n    put ln & return after out\n  end repeat\n  put \"Fireballs, the latest first:\" & return & return & out into field \"Reply\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 132,
+          "kind": "Button",
+          "name": "Close Approaches",
+          "rect": {
+            "left": 140,
+            "top": 109,
+            "right": 290,
+            "bottom": 135
+          },
+          "script": "-- Close approaches in the next 60 days, nearer than 0.05 au. An au is\n-- the Sun's distance; a lunar distance is about 1/389 of it.\non mouseUp\n  put \"/cad.api?dist-max=0.05&date-min=now&date-max=%2B60&sort=date\" into path\n  put \"GET https://ssd-api.jpl.nasa.gov\" & path into field \"Sent\"\n  put url path with connection \"JPL\" into reply\n  if the result is not empty then\n    problem the result, reply\n    exit mouseUp\n  end if\n  put key \"data\" of json reply into rows\n  put empty into out\n  repeat with i = 1 to the number of elements of json rows\n    put element i of json rows into r\n    put round(element 5 of json r * 389.17 * 10) / 10 into far\n    put element 4 of json r & \":\" && element 1 of json r & \", at\" && far && \"lunar distances,\" && ¬\n        round(element 8 of json r * 10) / 10 && \"km/s\" & return after out\n  end repeat\n  put \"Close approaches in the next 60 days:\" & return & return & out into field \"Reply\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 133,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 134,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 135,
+          "kind": "Field",
+          "name": "Reply",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        }
+      ]
+    },
+    {
+      "id": 136,
+      "name": "Exoplanets",
+      "script": "",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 137,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Exoplanets",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 138,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "exoplanetarchive.ipac.caltech.edu · no key needed · Exoplanet Archive",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 139,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Planets around other stars, over 6,000 of them. The archive answers questions in ADQL, a kind of SQL: change the question and ask. The table pscomppars has a row for each planet.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 140,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 141,
+          "kind": "Field",
+          "name": "Query",
+          "rect": {
+            "left": 20,
+            "top": 110,
+            "right": 520,
+            "bottom": 150
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "select top 25 pl_name, hostname, disc_year, disc_method from pscomppars order by disc_year desc",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false
+        },
+        {
+          "id": 142,
+          "kind": "Button",
+          "name": "Ask",
+          "rect": {
+            "left": 530,
+            "top": 116,
+            "right": 620,
+            "bottom": 142
+          },
+          "script": "-- The archive answers queries in ADQL, a kind of SQL: change it and ask.\non mouseUp\n  put \"/TAP/sync?format=json&query=\" & urlEncode(field \"Query\") into path\n  put \"GET https://exoplanetarchive.ipac.caltech.edu\" & path into field \"Sent\"\n  put url path with connection \"Exoplanets\" into reply\n  if the result is not empty then\n    problem the result, reply\n    exit mouseUp\n  end if\n  put empty into out\n  repeat with i = 1 to the number of elements of json reply\n    put element i of json reply into row\n    put empty into ln\n    repeat with k = 1 to the number of lines of the keys of json row\n      put line k of the keys of json row into col\n      put col & \"=\" & key col of json row & \"  \" after ln\n    end repeat\n    put ln & return after out\n  end repeat\n  put out into field \"Reply\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 143,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 120,
+            "bottom": 172
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 144,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 172,
+            "right": 620,
+            "bottom": 202
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 145,
+          "kind": "Field",
+          "name": "Reply",
+          "rect": {
+            "left": 20,
+            "top": 208,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        }
+      ]
+    },
+    {
+      "id": 146,
+      "name": "Satellites",
+      "script": "",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 147,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Satellites",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 148,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "tle.ivanstanojevic.me · no key needed · TLE API",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 149,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Where a satellite's orbit is, as the two-line elements that tracking programs use, from CelesTrak's data. Search by name, then click a satellite.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 150,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 151,
+          "kind": "Field",
+          "name": "Search Label",
+          "rect": {
+            "left": 20,
+            "top": 114,
+            "right": 70,
+            "bottom": 132
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Search",
+          "text_size": 12,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 152,
+          "kind": "Field",
+          "name": "Search",
+          "rect": {
+            "left": 70,
+            "top": 110,
+            "right": 300,
+            "bottom": 134
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "ISS",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": true
+        },
+        {
+          "id": 153,
+          "kind": "Button",
+          "name": "Search",
+          "rect": {
+            "left": 310,
+            "top": 109,
+            "right": 390,
+            "bottom": 135
+          },
+          "script": "on mouseUp\n  put \"/tle/?search=\" & urlEncode(field \"Search\") into path\n  put \"GET https://tle.ivanstanojevic.me/api\" & path into field \"Sent\"\n  put url path with connection \"TLE\" into reply\n  if the result is not empty then\n    problem the result, reply\n    exit mouseUp\n  end if\n  put key \"member\" of json reply into sats\n  put sats into field \"Data\"\n  put empty into out\n  repeat with i = 1 to the number of elements of json sats\n    put element i of json sats into sat\n    put key \"name\" of json sat & return after out\n  end repeat\n  if out is empty then put \"Nothing found.\" into out\n  put out into field \"Satellites\"\n  put empty into field \"Reply\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 154,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 155,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 156,
+          "kind": "Field",
+          "name": "Satellites",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 260,
+            "bottom": 440
+          },
+          "script": "-- Two lines that describe an orbit at a moment, for a tracking program to\n-- work out where the satellite is at any other.\non mouseUp\n  put clickedLine() into n\n  if n < 1 then exit mouseUp\n  put element n of json field \"Data\" into s\n  put key \"name\" of json s & \", satellite number\" && key \"satelliteId\" of json s & return & ¬\n      \"As of\" && key \"date\" of json s & \":\" & return & return & ¬\n      key \"line1\" of json s & return & key \"line2\" of json s into field \"Reply\"\nend mouseUp",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": true,
+          "dont_save": true,
+          "auto_select": true
+        },
+        {
+          "id": 157,
+          "kind": "Field",
+          "name": "Reply",
+          "rect": {
+            "left": 270,
+            "top": 192,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 158,
+          "kind": "Field",
+          "name": "Data",
+          "rect": {
+            "left": 600,
+            "top": 4,
+            "right": 620,
+            "bottom": 10
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 9,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true,
+          "visible": false
+        }
+      ]
+    },
+    {
+      "id": 159,
+      "name": "Patents and Spinoffs",
+      "script": "-- Each result is a row: its id, its code, its title, a description (with\n-- the search words marked in HTML) and more.\non findTech kind\n  put \"/\" & kind & \"/\" & urlEncode(field \"Search\") into path\n  put \"GET https://technology.nasa.gov/api/api\" & path into field \"Sent\"\n  put url path with connection \"Tech Transfer\" into reply\n  if the result is not empty then\n    problem the result, reply\n    exit findTech\n  end if\n  put key \"results\" of json reply into rows\n  put rows into field \"Data\"\n  put empty into out\n  repeat with i = 1 to the number of elements of json rows\n    put element i of json rows into r\n    put element 2 of json r & \":\" && stripTags(element 3 of json r) & return after out\n  end repeat\n  if out is empty then put \"Nothing found.\" into out\n  put out into field \"Results\"\n  put empty into field \"Reply\"\nend findTech",
+      "background": 1,
+      "picture": {
+        "width": 640,
+        "height": 480,
+        "data": ""
+      },
+      "show_pict": true,
+      "parts": [
+        {
+          "id": 160,
+          "kind": "Field",
+          "name": "Title",
+          "rect": {
+            "left": 20,
+            "top": 12,
+            "right": 620,
+            "bottom": 40
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Patents and Spinoffs",
+          "text_size": 20,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 161,
+          "kind": "Field",
+          "name": "Where",
+          "rect": {
+            "left": 20,
+            "top": 40,
+            "right": 620,
+            "bottom": 56
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "technology.nasa.gov · no key needed · TechTransfer",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 162,
+          "kind": "Field",
+          "name": "About",
+          "rect": {
+            "left": 20,
+            "top": 60,
+            "right": 620,
+            "bottom": 106
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "NASA's inventions: patents it licenses, software it gives away, and spinoffs, things in everyday life that began at NASA. Search, then click one.",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 163,
+          "kind": "Field",
+          "name": "Status",
+          "rect": {
+            "left": 220,
+            "top": 448,
+            "right": 620,
+            "bottom": 468
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Right",
+          "lock_text": true,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 164,
+          "kind": "Field",
+          "name": "Search Label",
+          "rect": {
+            "left": 20,
+            "top": 114,
+            "right": 70,
+            "bottom": 132
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Search",
+          "text_size": 12,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 165,
+          "kind": "Field",
+          "name": "Search",
+          "rect": {
+            "left": 70,
+            "top": 110,
+            "right": 260,
+            "bottom": 134
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "moon",
+          "text_size": 12,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": true
+        },
+        {
+          "id": 166,
+          "kind": "Button",
+          "name": "Patents",
+          "rect": {
+            "left": 270,
+            "top": 109,
+            "right": 380,
+            "bottom": 135
+          },
+          "script": "on mouseUp\n  findTech \"patent\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 167,
+          "kind": "Button",
+          "name": "Software",
+          "rect": {
+            "left": 388,
+            "top": 109,
+            "right": 498,
+            "bottom": 135
+          },
+          "script": "on mouseUp\n  findTech \"software\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 168,
+          "kind": "Button",
+          "name": "Spinoffs",
+          "rect": {
+            "left": 506,
+            "top": 109,
+            "right": 616,
+            "bottom": 135
+          },
+          "script": "on mouseUp\n  findTech \"spinoff\"\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 169,
+          "kind": "Field",
+          "name": "Sent Label",
+          "rect": {
+            "left": 20,
+            "top": 140,
+            "right": 120,
+            "bottom": 156
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Sent",
+          "text_size": 11,
+          "text_style": "bold",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 170,
+          "kind": "Field",
+          "name": "Sent",
+          "rect": {
+            "left": 20,
+            "top": 156,
+            "right": 620,
+            "bottom": 186
+          },
+          "script": "",
+          "style": "Rectangle",
+          "contents": "",
+          "text_size": 10,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 171,
+          "kind": "Field",
+          "name": "Results",
+          "rect": {
+            "left": 20,
+            "top": 192,
+            "right": 620,
+            "bottom": 320
+          },
+          "script": "on mouseUp\n  put clickedLine() into n\n  if n < 1 then exit mouseUp\n  put element n of json field \"Data\" into r\n  put stripTags(element 3 of json r) & return & return & stripTags(element 4 of json r) into field \"Reply\"\nend mouseUp",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": true,
+          "dont_save": true,
+          "auto_select": true
+        },
+        {
+          "id": 172,
+          "kind": "Field",
+          "name": "Reply",
+          "rect": {
+            "left": 20,
+            "top": 326,
+            "right": 620,
+            "bottom": 440
+          },
+          "script": "",
+          "style": "Scrolling",
+          "contents": "",
+          "text_size": 11,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 173,
+          "kind": "Field",
+          "name": "Data",
+          "rect": {
+            "left": 600,
+            "top": 4,
+            "right": 620,
+            "bottom": 10
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "",
+          "text_size": 9,
+          "text_style": "plain",
+          "text_align": "Left",
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true,
+          "visible": false
+        }
+      ]
+    }
+  ]
+}
