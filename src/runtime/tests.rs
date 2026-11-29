@@ -4386,7 +4386,7 @@ fn the_nasa_stack() {
             panic!("{name}: {e}\n{src}");
         }
     }
-    assert_eq!(stack.cards.len(), 15, "Contents, Settings and a card for each service");
+    assert_eq!(stack.cards.len(), 14, "Contents, Settings and a card for each service");
     let mut i = interp_with(stack);
     i.handle_event(Event::Startup);
     let today = run(&mut i, "put isoDate(0)");

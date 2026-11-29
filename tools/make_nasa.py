@@ -3,15 +3,16 @@ that answers (api.nasa.gov lists them), and a card for the user's key.
 
 usage: python3 -I tools/make_nasa.py   (from the repository's top folder)
 
-Five services take a key from api.nasa.gov (APOD, Asteroids, DONKI, EPIC,
+Four services take a key from api.nasa.gov (Asteroids, DONKI, EPIC,
 InSight); the rest are run by other NASA sites and take none. The key
 stays in the Settings card's field; each request hands it to the "NASA"
 connection (type Key) and takes it back. The others have plain
 connections. Not made by NASA: it uses their public APIs.
 
-Checked on 2026-11-29: APOD failed about half the time (NASA's own 500),
-DONKI's flares answered 404, and InSight's weather stops in October 2020.
-Their cards are here anyway, and say so.
+Checked on 2026-11-29. Left out: APOD (NASA's site moved, and its API now
+answers every date with the new site's logo), Mars Rover Photos (gone)
+and DONKI's flares (404). InSight's weather stops in October 2020; its
+card says so.
 """
 import json
 import os
@@ -26,7 +27,7 @@ WIDTH, HEIGHT = wi.WIDTH, wi.HEIGHT
 SESSION = el('Remember', 'This session', 'Default')
 
 CONNECTIONS = [
-    connection('NASA', "api.nasa.gov: APOD, Asteroids, DONKI, EPIC and InSight, with each user's own key",
+    connection('NASA', "api.nasa.gov: Asteroids, DONKI, EPIC and InSight, with each user's own key",
                el('Type', 'Key'), el('URL', 'https://api.nasa.gov'),
                el('Send as', 'Query'), el('Key name', 'api_key'),
                el('Key', '', 'Open', 'A key of your own from api.nasa.gov, or DEMO_KEY'),
@@ -158,43 +159,6 @@ SAVE_KEY_SCRIPT = r'''
 -- field is saved with the stack, the key in it too.
 on mouseUp
   set the dontSave of field "Key" to not the hilite of me
-end mouseUp
-'''
-
-# ----- APOD -----
-
-APOD_CARD_SCRIPT = r'''
-on openCard
-  if field "Date" is empty then put isoDate(0) into field "Date"
-end openCard
-'''
-
-APOD_SCRIPT = r'''
-on mouseUp
-  if not haveKey() then exit mouseUp
-  put "/planetary/apod?date=" & field "Date" into path
-  put "GET https://api.nasa.gov" & path into field "Sent"
-  set setting "Key" of connection "NASA" to field "Key" of card "Settings"
-  put url path with connection "NASA" into reply
-  put the result into trouble
-  set setting "Key" of connection "NASA" to empty
-  if trouble is not empty then
-    problem trouble, reply
-    exit mouseUp
-  end if
-  put key "title" of json reply & return & key "date" of json reply into info
-  if key "copyright" of json reply is not empty then
-    put return & "© " & key "copyright" of json reply after info
-  end if
-  put return & return & key "explanation" of json reply after info
-  if key "media_type" of json reply is "image" then
-    put key "url" of json reply into image "Picture"
-  else
-    put empty into image "Picture"
-    put return & return & "Not a picture today, but a" && key "media_type" of json reply & ":" && ¬
-        key "url" of json reply after info
-  end if
-  put info into field "Reply"
 end mouseUp
 '''
 
@@ -651,7 +615,7 @@ end mouseUp
 
 
 CARDS = [
-    'Settings', 'Picture of the Day', 'Asteroids', 'Space Weather', 'Earth from Afar', 'Mars Weather',
+    'Settings', 'Asteroids', 'Space Weather', 'Earth from Afar', 'Mars Weather',
     'Image Library', 'Natural Events', 'Earth Today', 'Moon and Mars', 'Fireballs', 'Exoplanets',
     'Satellites', 'Patents and Spinoffs',
 ]
@@ -725,7 +689,7 @@ def build():
 
     # ----- Your Key -----
     p = page('Settings', 'For the cards that use api.nasa.gov',
-             'Five of the cards ask api.nasa.gov, which wants a key: free, from its "Generate API Key" form. '
+             'Four of the cards ask api.nasa.gov, which wants a key: free, from its "Generate API Key" form. '
              'Until you have one, DEMO_KEY works, shared by everyone, for about 30 requests an hour. Type your '
              'key in the field below, and the cards use it.',
              KEY_CARD_SCRIPT, about_height=64)
@@ -739,18 +703,6 @@ def build():
     p.append(button('Get a Key at api.nasa.gov', (20, 236, 250, 262),
                     'on mouseUp\n  open url "https://api.nasa.gov/"\n  if the result is not empty then answer the '
                     'result\nend mouseUp'))
-
-    # ----- APOD -----
-    p = page('Picture of the Day', KEY + ' · APOD',
-             'A picture of the universe each day since 1995, explained by an astronomer. Give a date, or keep '
-             'today\'s. NASA\'s APOD service has been failing about half the time; if it says Internal Service '
-             'Error, try again.', APOD_CARD_SCRIPT)
-    p.append(label('Date Label', (20, 114, 60, 132), 'Date', 12, bold=True))
-    p.append(entry('Date', (60, 110, 180, 134)))
-    p.append(button('Show', (190, 109, 270, 135), APOD_SCRIPT))
-    sent(p, 140)
-    p.append(reply((20, 192, 300, 440)))
-    p.append(image('Picture', (310, 192, 620, 440), PICTURE_SCRIPT, fit='Fit'))
 
     # ----- Asteroids -----
     p = page('Asteroids', KEY + ' · Asteroids NeoWs',
