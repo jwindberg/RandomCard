@@ -16,6 +16,10 @@ use super::interp::{Interp, R, to_int, to_number};
 use crate::hypertalk::ast::NameLength;
 use super::world::{Dialog, DialogReply};
 
+/// The longest wait between a double-click's two clicks, in ticks (60ths
+/// of a second): 0.3 seconds, as for the window's own double-clicks.
+const DOUBLE_CLICK_TICKS: u32 = 18;
+
 /// Which file dialog to show.
 pub enum FileDialog {
     Open,
@@ -321,6 +325,14 @@ impl Interp {
             "stringwidth" => self.fmt(metrics::metrics("Chicago", 12, "plain").text_width(&arg(0)) as f64),
             // Main(text): ROT13, an easter egg in the Technical Notes stacks.
             "main" => arg(0).chars().map(rot13).collect(),
+            // upper(text) and lower(text), from WristMac and Apple's
+            // Developer Stack: the text in upper or lower case.
+            "upper" => arg(0).to_uppercase(),
+            "lower" => arg(0).to_lowercase(),
+            // GetDblTime(): the longest wait between a double-click's two
+            // clicks, in ticks: RandomCard's 0.3 seconds, as WristMac's
+            // `repeat until the ticks - start > GetDblTime()` waits for one.
+            "getdbltime" => DOUBLE_CLICK_TICKS.to_string(),
             _ => return None,
         }))
     }

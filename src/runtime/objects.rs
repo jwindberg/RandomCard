@@ -770,6 +770,20 @@ impl Interp {
                     // Report templates aren't brought in from HyperCard
                     // stacks yet (report printing is on the roadmap).
                     "reporttemplates" => String::new(),
+                    // HyperCard's five items: the versions that made the
+                    // stack, last compacted it, first changed it since, and
+                    // last changed it, then when it changed, in seconds. A
+                    // stack open here is RandomCard's, so each version is the
+                    // long version (an old stack checks item 2 to convert).
+                    "version" => {
+                        let file = s.path.as_ref().or(s.imported_from.as_ref());
+                        let changed = file
+                            .and_then(|f| std::fs::metadata(f).ok()?.modified().ok())
+                            .map(|t| chrono::DateTime::<chrono::Local>::from(t).naive_local())
+                            .unwrap_or_else(super::dates::now);
+                        let v = super::builtins::LONG_VERSION;
+                        format!("{v},{v},{v},{v},{}", super::dates::to_seconds(changed))
+                    }
                     _ => {
                         drop(w);
                         return err(format!("Stacks have no property \"{name}\""));

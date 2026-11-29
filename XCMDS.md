@@ -232,8 +232,9 @@ they never call.
 | trans | XFCN | 17 stacks, called in 4 | Not clear: no calls found that pass arguments. | Unknown | Needs research | Research |
 | newTexFcn | XFCN | 22 stacks, called in 0 | Not called by any script; probably a helper for TEXWindow. | Unknown | Needs research | Research |
 | ChangeCase | XFCN | 1 stack, called in 1 | Changes text to upper, lower or title case. | Built in | As text functions | Planned |
-| upper | XFCN | 1 stack, called in 1 | Text in upper case. | Built in | As a text function | Planned |
-| lower | XFCN | 1 stack, called in 1 | Text in lower case. | Built in | As a text function | Planned |
+| upper | XFCN | 2 stacks, called in 2 | Text in upper case. | Built in | As a text function | Done |
+| lower | XFCN | 1 stack, called in 1 | Text in lower case. | Built in | As a text function | Done |
+| GetDblTime | XFCN | 1 stack, called in 1 | The double-click time, in ticks (WristMac). | Built in | RandomCard's own, 18 ticks (0.3 seconds) | Done |
 | initialCaps | XFCN | 1 stack, called in 0 | Text with each word capitalized (not called). | Built in | As a text function | Planned |
 | FindString | XFCN | 1 stack, called in 1 | Finds an item in a list. | Built in | As `itemOffset`-style functions | Planned |
 | LastOffset | XFCN | 1 stack, called in 0 | The last place one text occurs in another (not called). | Built in | As a text function | Planned |

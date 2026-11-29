@@ -2423,10 +2423,11 @@ impl Parser {
         // words where a value is expected: `put x into to`, `of type PICT`.
         // One alone in parentheses or a list is a variable, as a handler's
         // parameter named `secs` is in `frameToTime(secs)`; so are the time
-        // words wherever a value goes (`put item 3 of x into Seconds`).
+        // words wherever a value goes (`put item 3 of x into Seconds`), and
+        // `cards`, a count in WristMac's `repeat with i = 1 to cards`.
         let alone = matches!(self.tok_at(1), Tok::Sym(")" | ","))
             || matches!(w, "seconds" | "secs" | "sec" | "ticks" | "tick");
-        if STOP_WORDS.contains(&w) && !alone && !matches!(w, "to" | "times" | "where" | "pict" | "picture" | "before" | "after" | "box") {
+        if STOP_WORDS.contains(&w) && !alone && !matches!(w, "to" | "times" | "where" | "pict" | "picture" | "before" | "after" | "box" | "cards" | "cds") {
             return Err(self.err_here("Expected an expression"));
         }
         let text = self.toks[self.pos.min(self.toks.len() - 1)].text.clone();

@@ -2141,6 +2141,9 @@ fn externals_done_by_randomcard() {
     assert_eq!(eval("fontExists(\"Zapf Chancery\")"), "false");
     assert!(!run(&mut interp_with(stack()), "getHomeInfo").starts_with("ERROR"));
     assert_eq!(eval("main(\"Ner jr ybfg va gur jrrqf?\")"), "Are we lost in the weeds?");
+    assert_eq!(eval("upper(\"Wake me at 7:30, café\")"), "WAKE ME AT 7:30, CAFÉ");
+    assert_eq!(eval("lower(\"Wake ME\")"), "wake me");
+    assert_eq!(eval("getDblTime()"), "18");
     assert_eq!(eval("stringwidth(\"Hi\")"), eval("stringwidth(\"H\") + stringwidth(\"i\")"));
     assert_eq!(eval("item 3 of sysEnv()"), std::env::consts::ARCH);
     assert_eq!(eval("item 1 of line 2 of sysEnv()"), usize::BITS.to_string());
@@ -3443,6 +3446,29 @@ fn dont_save_fields_open_empty() {
     assert_eq!(back.field_text(back.cards[0].id, Layer::Background, 10), "");
     assert!(back.part(back.cards[0].id, Layer::Background, 10).unwrap().dont_save);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `the version of this stack`: HyperCard's five items. WM Developer's
+/// Installer converts a stack whose item 2 is older than 2.0.
+#[test]
+fn the_version_of_a_stack() {
+    let mut i = interp_with(stack());
+    let v = run(&mut i, "put the version of this stack");
+    let items: Vec<&str> = v.split(',').collect();
+    assert_eq!(items[..4], ["02418000"; 4], "{v}");
+    assert!(items[4].parse::<i64>().unwrap() > 3_000_000_000, "{v}");
+    assert_eq!(run(&mut i, "put value(char 1 to 2 of item 2 of the version of this stack) < 2"), "false");
+}
+
+/// `cards` is a variable where a value goes, as in WristMac's stack script;
+/// `show cards`, `sort cards` and `the number of cards` still mean cards.
+#[test]
+fn cards_as_a_variable() {
+    let mut i = interp_with(stack());
+    assert_eq!(run(&mut i, "put 3 into cards\nput 0 into n\nrepeat with i = 1 to cards\nadd 1 to n\nend repeat\nput n && cards"), "3 3");
+    let count = lock(&i.world).stack.cards.len().to_string();
+    assert_eq!(run(&mut i, "put the number of cards"), count);
+    assert_eq!(run(&mut i, "put the number of cds"), count);
 }
 
 /// Save Stack on a stack with no file yet (one imported from HyperCard, say)

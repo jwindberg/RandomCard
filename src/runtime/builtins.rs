@@ -7,6 +7,9 @@ use super::dates;
 use super::world::{FieldRange, World, line_number};
 use super::interp::{Interp, R, err, to_int, to_number};
 
+/// `the long version`: HyperCard 2.4.1's, as a stack sees it.
+pub(super) const LONG_VERSION: &str = "02418000";
+
 /// Arguments to list functions may be given separately or as one comma list.
 fn number_list(args: &[String]) -> R<Vec<f64>> {
     let mut out = Vec::new();
@@ -209,7 +212,7 @@ impl Interp {
             // Environment
             "tool" => format!("{} tool", self.w().tool.name()),
             "version" => match len {
-                NameLength::Long => "02418000".into(),
+                NameLength::Long => LONG_VERSION.into(),
                 _ => "2.41".into(),
             },
             "foundtext" | "foundchunk" | "foundline" | "foundfield" => {

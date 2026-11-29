@@ -452,7 +452,9 @@ set, and back to that when the size changes), and beyond HyperCard: color
 `sprayDensity`).
 
 **Stacks:** `name`, `size`, `freeSize`, `script`, `cantAbort`, `cantDelete`,
-`cantModify`, `cantPeek`, `privateAccess`, `userLevel`.
+`cantModify`, `cantPeek`, `privateAccess`, `userLevel`, `version` (HyperCard's
+five items: four versions, each `the long version`, then when the stack
+last changed, in seconds).
 
 **Backgrounds and cards:** `name`, `id`, `number`, `script`, `marked`,
 `cantDelete`, `dontSearch`, `showPict`, `owner`, `rect`. A card's `rect`,
@@ -737,6 +739,8 @@ became of it.
 | PlayMOD | songs: `play "Title Music"`, `play stop "Title Music"` |
 | Movie, movieInfo (HyperCard 2.4's QuickTime Tools) | [movies](#movies) |
 | Main | ROT13, the Technical Notes stacks' easter egg |
+| upper, lower | text in upper or lower case: `upper("Wake me")` is "WAKE ME" |
+| GetDblTime | the longest wait between a double-click's two clicks, in ticks (18, for 0.3 seconds) |
 | BoardInfo, INITFinder, SpinAbout, SwitchXRoo | stubs: Mac details that mean nothing today, answered harmlessly |
 
 ```hypertalk
