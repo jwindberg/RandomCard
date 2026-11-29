@@ -84,7 +84,7 @@ def connection(name, description, *elements):
 
 
 # Secrets and tokens kept until the stack closes, unless a user asks for
-# more (sections 8, 9 and 12).
+# more (sections 8, 9 and 11).
 SESSION = el('Remember', 'This session', 'Default')
 
 def oauth(name, grant, section):
@@ -108,35 +108,30 @@ CONNECTIONS = [
                        'Such as your own copy of httpbin'),
                     el('Tenant', '', 'Open', "Your organization's id, such as acme")),
          headers=[{'name': 'X-Tenant', 'value': '', 'element': 'Tenant'}]),
-    connection('NASA', "NASA's open APIs, set up on a settings card (section 9)",
-               el('Type', 'Key'), el('URL', 'https://api.nasa.gov'),
-               el('Send as', 'Query'), el('Key name', 'api_key'),
-               el('Key', '', 'Open', 'DEMO_KEY works; a key of your own from api.nasa.gov allows more'),
-               SESSION),
-    connection('NASA Key', "NASA's open APIs, with a key (section 10)",
+    connection('NASA', "NASA's open APIs, with each user's own key (section 9)",
                el('Type', 'Key'), el('URL', 'https://api.nasa.gov'),
                el('Send as', 'Query'), el('Key name', 'api_key'),
                el('Key', '', 'Open', 'DEMO_KEY works; a key of your own from api.nasa.gov allows more'),
                SESSION),
     connection('Basic Test', "httpbin's Basic test, which lets in the user name and password its address names "
-                             '(section 11)',
+                             '(section 10)',
                el('Type', 'Basic'), el('URL', 'https://httpbin.org/basic-auth'),
                el('User name', 'ideas', 'Default'), el('Password', '', 'Open'), SESSION),
-    oauth('Password Sign-In', 'Password', 12),
-    oauth('Browser Sign-In', 'Authorization code', 13),
-    oauth('Single Sign-On', 'Authorization code', 14),
-    connection('httpbin', 'An echo service: it answers with what it was sent (sections 15 and 16)',
+    oauth('Password Sign-In', 'Password', 11),
+    oauth('Browser Sign-In', 'Authorization code', 12),
+    oauth('Single Sign-On', 'Authorization code', 13),
+    connection('httpbin', 'An echo service: it answers with what it was sent (sections 14 and 15)',
                el('Type', 'None'), el('URL', 'https://httpbin.org')),
-    connection('Postman Echo', 'Another echo service (section 16)',
+    connection('Postman Echo', 'Another echo service (section 15)',
                el('Type', 'None'), el('URL', 'https://postman-echo.com')),
-    connection('Plain http', 'Basic over plain http (section 17)',
+    connection('Plain http', 'Basic over plain http (section 16)',
                el('Type', 'Basic'),
                el('URL', 'http://httpbin.org', 'Default', 'Such as http://my-server.local:8080'),
                el('User name', 'ideas', 'Default'), el('Password', '', 'Open'), SESSION),
-    connection('Not Set Up', 'A key that is never given (section 18)',
+    connection('Not Set Up', 'A key that is never given (section 17)',
                el('Type', 'Key'), el('URL', 'https://httpbin.org/anything/not-set-up'), el('Send as', 'Bearer'),
                el('Key', '', 'Open'), SESSION),
-    connection('Never Signed In', 'An OAuth connection no one signs in to (section 18)',
+    connection('Never Signed In', 'An OAuth connection no one signs in to (section 17)',
                el('Type', 'OAuth'), el('URL', 'https://httpbin.org/anything/never-signed-in'), el('Grant', 'Password'),
                el('Token URL', 'https://login.example.com/token'), el('Client ID', 'web-ideas'), SESSION),
 ]
@@ -151,7 +146,7 @@ on openStack
   pass openStack
 end openStack
 
--- Show what the result says, in a dialog: it's often long (section 18).
+-- Show what the result says, in a dialog: it's often long (section 17).
 on showProblem msg
   answer msg
 end showProblem
@@ -170,19 +165,18 @@ CONTENTS = [
     'Part 2: connections',
     '7. Named connections: use a service by its name',
     '8. Sharing a stack: which settings each user can change',
-    '9. Give each user a settings card',
     'Part 3: signing in',
-    '10. A service that gives you a key',
-    '11. A user name and password (Basic)',
-    "12. OAuth: signing in with your stack's own sign-in card",
-    '13. OAuth: "Sign in with…" in the browser',
-    '14. Company sign-in and single sign-on',
-    '15. A service that signs in its own way',
+    '9. A key of your own',
+    '10. A user name and password (Basic)',
+    "11. OAuth: signing in with your stack's own sign-in card",
+    '12. OAuth: "Sign in with…" in the browser',
+    '13. Company sign-in and single sign-on',
+    '14. A service that signs in its own way',
     'Part 4: the rest',
-    '16. Several servers: development, test and the real one',
-    '17. A server on your own network, over http',
-    '18. When things go wrong',
-    '19. What not to do',
+    '15. Several servers: development, test and the real one',
+    '16. A server on your own network, over http',
+    '17. When things go wrong',
+    '18. What not to do',
 ]
 
 CONTENTS_SCRIPT = r'''
@@ -473,78 +467,64 @@ on mouseUp
 end mouseUp
 '''
 
-SETTINGS_CARD_SCRIPT = r'''
--- The key box is Secure Text and Don't Save: it's never in the file,
--- so it starts empty each time the stack opens. The key itself is kept
--- until the stack closes, or on this computer when the checkbox says so.
+KEY_CARD_SCRIPT = r'''
+-- The Key field is Secure Text and Don't Save: it's never in the file,
+-- so it starts empty each time the stack opens. Each button gives the
+-- connection the key for its one request, then takes it back: the key
+-- stays in the field, and nowhere else.
 on openCard
-  set the hilite of button "Remember the key on this computer" to (setting "Remember" of connection "NASA" is "On this computer")
-  put "Type DEMO_KEY, or a key of your own, then Save and Test." into field "Status"
+  put "Type a key of your own, or DEMO_KEY, then Test." into field "Status"
 end openCard
-'''
 
-REMEMBER_KEY_SCRIPT = r'''
--- Changing Remember moves a key already saved, there or back.
-on mouseUp
-  if the hilite of me then
-    set setting "Remember" of connection "NASA" to "On this computer"
-  else
-    set setting "Remember" of connection "NASA" to "This session"
-  end if
-  if the result is not empty then answer the result
-end mouseUp
-'''
-
-SAVE_KEY_SCRIPT = r'''
-on mouseUp
-  set setting "Key" of connection "NASA" to field "Key"
-  if the result is not empty then
-    answer "Not saved:" && the result
-    exit mouseUp
-  end if
-  if the hilite of button "Remember the key on this computer" then
-    put "Saved, in this computer's secure store." into field "Status"
-  else
-    put "Saved until the stack closes." into field "Status"
-  end if
-end mouseUp
+-- NASA says why in its reply: api.nasa.gov's gateway as error.message
+-- (a key it doesn't know), the APIs behind it as msg. Only JSON is read:
+-- `json` of anything else is a script error.
+function nasaSays body
+  if char 1 of word 1 of body is not "{" then return empty
+  put key "message" of key "error" of json body into why
+  if why is empty then put key "msg" of json body into why
+  if why is empty then return empty
+  return return & return & "NASA says:" && why
+end nasaSays
 '''
 
 TEST_KEY_SCRIPT = r'''
--- One harmless request, to find out at once whether the settings work.
+-- One harmless request, to find out at once whether the key works.
 on mouseUp
+  if field "Key" is empty then
+    answer "Type a key first: DEMO_KEY works."
+    exit mouseUp
+  end if
+  set setting "Key" of connection "NASA" to field "Key"
   put url "/planetary/apod" with connection "NASA" into reply
-  if the result is not empty then
-    answer "That didn't work:" && the result
+  put the result into problem
+  set setting "Key" of connection "NASA" to empty
+  if problem is not empty then
+    answer "That didn't work:" && problem & nasaSays(reply)
   else
     answer "It works. Today's picture is" && quote & key "title" of json reply & quote & "."
   end if
 end mouseUp
 '''
 
-FORGET_KEY_SCRIPT = r'''
-on mouseUp
-  set setting "Key" of connection "NASA" to empty
-  put "Forgotten. Requests now say the connection isn't set up." into field "Status"
-end mouseUp
-'''
-
 KEY_SCRIPT = r'''
--- The key goes to the connection, which sends it as ?api_key=…; the
--- request itself never mentions it.
+-- The connection sends the key as ?api_key=…: the request itself never
+-- mentions it.
 on mouseUp
-  set setting "Key" of connection "NASA Key" to field "Key"
-  put url "/planetary/apod" with connection "NASA Key" into reply
-  if the result contains "isn't set up" then
+  if field "Key" is empty then
     answer "Type a key first: DEMO_KEY works."
     exit mouseUp
   end if
-  if the result contains "429" then
+  set setting "Key" of connection "NASA" to field "Key"
+  put url "/planetary/apod" with connection "NASA" into reply
+  put the result into problem
+  set setting "Key" of connection "NASA" to empty
+  if problem contains "429" then
     answer "NASA's DEMO_KEY is shared by everyone, and it has run out for now. A free key of your own, from api.nasa.gov, takes a minute."
     exit mouseUp
   end if
-  if the result is not empty then
-    answer "That didn't work:" && the result
+  if problem is not empty then
+    answer "That didn't work:" && problem & nasaSays(reply)
     exit mouseUp
   end if
   put key "title" of json reply & return & return & key "explanation" of json reply into field "Reply"
@@ -792,7 +772,7 @@ end report
 
 
 def errors_button(request, sent, means, todo):
-    """A button on card 18: one request, then report what happened."""
+    """A button on card 17: one request, then report what happened."""
     return (f'on mouseUp\n{request}\n  report the result, "{sent}", ¬\n      "{means}", ¬\n'
             f'      "{todo}"\nend mouseUp')
 
@@ -997,45 +977,27 @@ def build():
     p.append(label('Secrets', (20, 370, 620, 388), 'Passwords and keys are never stored in the stack: see card 9.', 12,
                    text_style='italic'))
 
-    p = section('Settings Card', 9, 'RandomCard has no setup form of its own: the stack shows its own. This is '
-                                    'the settings card for the connection "NASA", whose key each user gives. The '
-                                    'key box is secure text: dots on screen, never saved in the stack.',
-                SETTINGS_CARD_SCRIPT)
-    p.append(label('Key Label', (20, 132, 80, 150), 'Key', 12, bold=True))
-    p.append(secure('Key', (80, 128, 340, 152)))
-    p.append(button('Save', (350, 128, 430, 154), SAVE_KEY_SCRIPT))
-    p.append(button('Test', (440, 128, 520, 154), TEST_KEY_SCRIPT))
-    p.append(button('Forget', (530, 128, 620, 154), FORGET_KEY_SCRIPT))
-    p.append(label('Where', (20, 162, 620, 226),
-                   'Get a key at api.nasa.gov: give your name and email under "Generate API Key", and the key '
-                   'appears at once. Until then, DEMO_KEY works, shared by everyone: about 30 requests an hour. '
-                   'Test asks APOD, the Astronomy Picture of the Day.', 12))
-    p.append(button('Get a Key at api.nasa.gov', (20, 230, 250, 254),
+    p = section('Key', 9, 'Many web services give each user a key of their own. NASA\'s do: get one free at '
+                         'api.nasa.gov. Type it into the Key field below; it is not saved with the stack. The '
+                         'buttons give the key to the connection "NASA", which sends it with each request as '
+                         'api_key. RandomCard has no setup form of its own, so a stack that needs a key asks for '
+                         'it on a card like this one.', KEY_CARD_SCRIPT, about_height=78)
+    p.append(label('Key Label', (20, 146, 60, 164), 'Key', 12, bold=True))
+    p.append(secure('Key', (60, 142, 340, 166)))
+    p.append(button('Get a Key at api.nasa.gov', (350, 141, 620, 167),
                     'on mouseUp\n  open url "https://api.nasa.gov/"\n  if the result is not empty then answer the result\n'
                     'end mouseUp'))
-    p.append(button("APOD's Documentation", (260, 230, 460, 254),
+    p.append(label('Key Hint', (20, 172, 620, 190), 'Until you have one, DEMO_KEY works, shared by everyone: about 30 '
+                                                     'requests an hour.', 11, text_style='italic'))
+    p.append(button('Test', (20, 198, 120, 224), TEST_KEY_SCRIPT))
+    p.append(button("Today's Picture", (130, 198, 290, 224), KEY_SCRIPT))
+    p.append(button("APOD's Documentation", (420, 198, 620, 224),
                     'on mouseUp\n  open url "https://github.com/nasa/apod-api"\n  if the result is not empty then '
                     'answer the result\nend mouseUp'))
-    p.append(button('Remember the key on this computer', (20, 266, 400, 286), REMEMBER_KEY_SCRIPT, 'CheckBox',
-                    auto_hilite=True, text_align='Left'))
-    p.append(label('Remember Means', (20, 290, 620, 340),
-                   'Unchecked, the key is kept until the stack closes, as a web page keeps a sign-in until its tab '
-                   'closes: the next time, you type it again. Checked, it goes in this computer\'s secure store. '
-                   'This is the connection\'s Remember setting.', 11))
+    p.append(reply((20, 234, 300, 436)))
+    p.append(image('Picture', (310, 234, 620, 436), PICTURE_IMAGE_SCRIPT, fit='Fit'))
 
-    # ----- Part 3 -----
-    p = section('Key', 10, 'The connection "NASA Key" is of type Key, sent as a query parameter named api_key. '
-                           'The script gives the connection the key, and its requests need nothing more: the '
-                           'connection adds the key, and only to requests under its URL.')
-    p.append(label('Key Label', (20, 132, 60, 150), 'Key', 12, bold=True))
-    p.append(secure('Key', (60, 128, 300, 152)))
-    p.append(label('Key Hint', (20, 156, 300, 190), 'DEMO_KEY works for a few requests an hour; a free key of '
-                                                     'your own comes from api.nasa.gov.', 11, text_style='italic'))
-    p.append(button("Today's Picture", (20, 196, 180, 222), KEY_SCRIPT))
-    p.append(reply((20, 232, 300, 436)))
-    p.append(image('Picture', (310, 128, 620, 436), PICTURE_IMAGE_SCRIPT, fit='Fit'))
-
-    p = section('Basic', 11, 'A Basic connection sends a user name and password with every request. "Basic Test" talks to httpbin.org, a free service for trying HTTP: its address /basic-auth/USER/PASSWORD lets in only those, 200 OK when they match and 401 Unauthorized when they don\'t.', about_height=62)
+    p = section('Basic', 10, 'A Basic connection sends a user name and password with every request. "Basic Test" talks to httpbin.org, a free service for trying HTTP: its address /basic-auth/USER/PASSWORD lets in only those, 200 OK when they match and 401 Unauthorized when they don\'t.', about_height=62)
     p.append(small('Expects Label', (20, 128, 300, 144), 'What httpbin expects (it\'s in the address)'))
     p.append(label('Expected User Label', (20, 150, 110, 168), 'User name', 12))
     p.append(entry('Expected User', (110, 146, 300, 170), 'ideas'))
@@ -1061,7 +1023,7 @@ def build():
             p.append(entry(name, (120, y, 620, y + 24)))
 
     conn = 'Password Sign-In'
-    p = section('OAuth Password', 12,
+    p = section('OAuth Password', 11,
                 'OAuth signs in once at a provider for a token, which RandomCard keeps, sends and refreshes. '
                 'No public provider takes a stranger\'s app, so the OAuth cards need one of your own: see '
                 '"Trying OAuth with a provider of your own" in WEB_GUIDE.md.',
@@ -1082,7 +1044,7 @@ def build():
                          '(setting "Remember" of connection "Password Sign-In" is "On this computer")\n', 1)
 
     conn = 'Browser Sign-In'
-    p = section('OAuth Browser', 13,
+    p = section('OAuth Browser', 12,
                 'With the Authorization code grant you sign in on the provider\'s own page, in your web browser, '
                 'and the stack never sees how. The second button signs in only if it isn\'t already, then asks '
                 'who signed in. Needs a provider of your own: see WEB_GUIDE.md.', oauth_card_script(conn))
@@ -1093,7 +1055,7 @@ def build():
     p.append(reply((20, 248, 620, 436)))
 
     conn = 'Single Sign-On'
-    p = section('Single Sign-On', 14,
+    p = section('Single Sign-On', 13,
                 'Single sign-on is the provider\'s job: the browser remembers that you\'re signed in there. Sign '
                 'in, then click the second button: it signs out of RandomCard\'s tokens and signs in again, and '
                 'the browser comes straight back without asking for a password.', oauth_card_script(conn))
@@ -1105,7 +1067,7 @@ def build():
                    'provider, and the provider\'s page shows a button for it. That\'s set up at the provider; the '
                    'stack and its connection don\'t change.', 12))
 
-    p = section('Own Way', 15, "Some services want a header no connection type makes, such as a signature. The script builds it and sets the httpHeaders; the connection (type None) only gives the address. Here, Basic built by hand or any header you type, sent to httpbin's /headers, which shows what it got.",
+    p = section('Own Way', 14, "Some services want a header no connection type makes, such as a signature. The script builds it and sets the httpHeaders; the connection (type None) only gives the address. Here, Basic built by hand or any header you type, sent to httpbin's /headers, which shows what it got.",
                 about_height=62)
     p.append(label('User Label', (20, 132, 110, 150), 'User name', 12))
     p.append(entry('User name', (110, 128, 300, 152), 'ideas'))
@@ -1123,7 +1085,7 @@ def build():
     p.append(field('Reply', (20, 326, 620, 436), '', 10, style='Scrolling', dont_save=True))
 
     # ----- Part 4 -----
-    p = section('Several Servers', 16, 'A service often runs on several servers: your own computer, a test server, the real one. Make each a connection, and send the same requests to whichever is active. Two echo services stand in here: both answer /get with the address they were asked.',
+    p = section('Several Servers', 15, 'A service often runs on several servers: your own computer, a test server, the real one. Make each a connection, and send the same requests to whichever is active. Two echo services stand in here: both answer /get with the address they were asked.',
                 SEVERAL_CARD_SCRIPT, 62)
     p.append(small('Servers Label', (20, 128, 400, 144), 'The servers: a connection each'))
     p.append(field('Servers', (20, 144, 620, 178), '', 11, style='Rectangle', dont_save=True))
@@ -1136,7 +1098,7 @@ def build():
     status_box(p, (20, 270, 620, 288))
     p.append(field('Reply', (20, 292, 620, 436), '', 10, style='Scrolling', dont_save=True))
 
-    p = section('Plain http', 17, "Plain http:// isn't encrypted: anyone in between can read it, a password too. So a connection that signs in uses http only to this computer and your local network (.local names, 192.168.…, 10.…). Anywhere else it needs https, and the request isn't sent.",
+    p = section('Plain http', 16, "Plain http:// isn't encrypted: anyone in between can read it, a password too. So a connection that signs in uses http only to this computer and your local network (.local names, 192.168.…, 10.…). Anywhere else it needs https, and the request isn't sent.",
                 about_height=62)
     p.append(small('Try Label', (20, 128, 620, 144), 'Try a server: the connection "Plain http" signs in with Basic'))
     p.append(button('Internet, http', (20, 148, 170, 172), url_button('http://httpbin.org')))
@@ -1147,7 +1109,7 @@ def build():
     p.append(button('Try', (530, 179, 620, 205), PLAIN_HTTP_SCRIPT))
     p.append(label('Password Label', (20, 212, 110, 230), 'Password', 12, bold=True))
     p.append(secure('Password', (110, 208, 300, 232)))
-    p.append(label('Password Means', (310, 212, 620, 230), 'Type web: httpbin\'s test password.', 11,
+    p.append(label('Password Means', (310, 212, 620, 230), 'httpbin\'s test password is "web"', 11,
                    text_style='italic'))
     sent_box(p, 238)
     p.append(small('Received Label', (20, 292, 120, 308), 'What happened'))
@@ -1157,7 +1119,7 @@ def build():
                    'refused, which shows the request was sent. Over http to httpbin it isn\'t sent at all.', 11,
                    text_style='italic'))
 
-    p = section('Errors', 18, 'Every request sets the result: empty when it worked, and otherwise what went wrong. '
+    p = section('Errors', 17, 'Every request sets the result: empty when it worked, and otherwise what went wrong. '
                               'Each button makes one thing go wrong, and the card shows the request, what the result '
                               'says, what it means and what a stack does. (A real stack shows the result in a '
                               'dialog: it can be long.)', ERRORS_CARD_SCRIPT, 62)
@@ -1193,7 +1155,7 @@ def build():
         p.append(small(f'{name} Label', (180, y, 620, y + 16), text))
         p.append(field(name, (180, y + 16, 620, y + 70), '', 11, style='Rectangle', dont_save=True))
 
-    p = section('What Not To Do', 19, 'Each of these keeps a user\'s secrets safe or their patience intact.',
+    p = section('What Not To Do', 18, 'Each of these keeps a user\'s secrets safe or their patience intact.',
                 about_height=20)
     p.append(label('List', (20, 84, 620, 290),
                    '• Don\'t put secrets in the stack: not in a saved field, a script or a custom property. Use the '

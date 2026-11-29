@@ -28,19 +28,18 @@ they are.
 - Part 2, connections
   7. [Named connections: use a service by its name](#7-named-connections-use-a-service-by-its-name)
   8. [Sharing a stack: which settings each user can change](#8-sharing-a-stack-which-settings-each-user-can-change)
-  9. [Give each user a settings card](#9-give-each-user-a-settings-card)
 - Part 3, signing in
-  10. [A service that gives you a key](#10-a-service-that-gives-you-a-key)
-  11. [A user name and password (Basic)](#11-a-user-name-and-password-basic)
-  12. [OAuth: signing in with your stack's own sign-in card](#12-oauth-signing-in-with-your-stacks-own-sign-in-card)
-  13. [OAuth: "Sign in with…" in the browser](#13-oauth-sign-in-with-in-the-browser)
-  14. [Company sign-in and single sign-on](#14-company-sign-in-and-single-sign-on)
-  15. [A service that signs in its own way](#15-a-service-that-signs-in-its-own-way)
+  9. [A key of your own](#9-a-key-of-your-own)
+  10. [A user name and password (Basic)](#10-a-user-name-and-password-basic)
+  11. [OAuth: signing in with your stack's own sign-in card](#11-oauth-signing-in-with-your-stacks-own-sign-in-card)
+  12. [OAuth: "Sign in with…" in the browser](#12-oauth-sign-in-with-in-the-browser)
+  13. [Company sign-in and single sign-on](#13-company-sign-in-and-single-sign-on)
+  14. [A service that signs in its own way](#14-a-service-that-signs-in-its-own-way)
 - Part 4, the rest
-  16. [Several servers: development, test and the real one](#16-several-servers-development-test-and-the-real-one)
-  17. [A server on your own network, over http](#17-a-server-on-your-own-network-over-http)
-  18. [When things go wrong](#18-when-things-go-wrong)
-  19. [What not to do](#19-what-not-to-do)
+  15. [Several servers: development, test and the real one](#15-several-servers-development-test-and-the-real-one)
+  16. [A server on your own network, over http](#16-a-server-on-your-own-network-over-http)
+  17. [When things go wrong](#17-when-things-go-wrong)
+  18. [What not to do](#18-what-not-to-do)
 - [Trying OAuth with a provider of your own](#trying-oauth-with-a-provider-of-your-own)
 
 ---
@@ -321,10 +320,11 @@ every request to it, such as `Accept: application/json` or a version a
 service asks for. A header value can include `{{$guid}}` for a fresh id
 on each request, and `{{$timestamp}}` for the time.
 
-### 9. Give each user a settings card
+#### A settings card
 
-RandomCard doesn't show a setup form of its own: your stack decides what
-its users see. A request on a connection that isn't set up isn't sent;
+So how does each user give the settings that are theirs? RandomCard
+doesn't show a setup form of its own: your stack decides what its users
+see. A request on a connection that isn't set up isn't sent;
 `the result` says what's missing, and your stack shows its settings card:
 
 ```hypertalk
@@ -380,10 +380,10 @@ same: **your scripts never handle the credential on each request.** The
 connection adds it to every request under its URL, and to nothing else,
 so a secret can't leak to another server by mistake.
 
-### 10. A service that gives you a key
+### 9. A key of your own
 
-Many services hand out an **API key**: a long string you get from the
-service's website, which identifies your account.
+Many services give each user an **API key** of their own: a long string
+you get from the service's website, which identifies your account.
 
 1. Set the connection's Type to **Key**.
 2. The service's documentation says how the key is sent. Set **Send as**:
@@ -392,25 +392,42 @@ service's website, which identifies your account.
      name**, such as `X-API-Key`.
    - **Query:** in the address, as `?key=…`; give the parameter's name in
      **Key name**.
-3. Leave **Key** to each user: on the settings card, a secure text field
-   and `set setting "Key" of connection "Weather" to field "Key"`.
+3. Leave **Key** to each user (Given: Open), and give them a field for it,
+   Secure Text and Don't Save.
 
-Requests need nothing more: `put url "/forecast?city=Paris" with
-connection "Weather" into reply`.
+Requests need nothing more: the connection adds the key, and the request
+itself never mentions it. How long the connection keeps the key is up to
+your stack. The Web Ideas card keeps it only in the field: each button
+gives it to the connection for its one request, then takes it back.
 
-### 11. A user name and password (Basic)
+```hypertalk
+on mouseUp
+  set setting "Key" of connection "Weather" to field "Key"
+  put url "/forecast?city=Paris" with connection "Weather" into reply
+  put the result into problem
+  set setting "Key" of connection "Weather" to empty
+  if problem is not empty then answer "That didn't work:" && problem
+  ...
+end mouseUp
+```
+
+To keep it instead, set it once, on a settings card (section 8); the
+connection's **Remember** says whether it lasts until the stack closes or
+stays on this computer.
+
+### 10. A user name and password (Basic)
 
 Some servers, often your own or your company's, want a user name and
 password on every request (HTTP Basic authentication).
 
 1. Set the connection's Type to **Basic**.
-2. On the settings card, set **User name** and **Password** (section 9).
+2. On the settings card, set **User name** and **Password** (section 8).
 
 That's all: each request carries them. Basic sends the password with
 every request, so a Basic connection only signs in over https, apart from
-your own computer and local network (section 17).
+your own computer and local network (section 16).
 
-### 12. OAuth: signing in with your stack's own sign-in card
+### 11. OAuth: signing in with your stack's own sign-in card
 
 Bigger systems don't take a password on every request. You sign in once
 at an **identity provider** (Keycloak, Okta, Microsoft Entra ID, Auth0, a
@@ -443,7 +460,7 @@ RandomCard does all of the token work. Your stack only signs in.
 Make those Fixed or Default, as suits your users (section 8).
 
 **The sign-in card:** fields for the user name and password (the
-password Secure Text and Don't Save, section 9), and a Sign In button:
+password Secure Text and Don't Save, section 8), and a Sign In button:
 
 ```hypertalk
 on mouseUp
@@ -478,9 +495,9 @@ refreshes the token itself.
 
 The Password grant is the simplest kind of OAuth, but the provider never
 gets to show its own sign-in page, so it can't ask for a second factor.
-Many providers turn it off. Section 13 is the modern way.
+Many providers turn it off. Section 12 is the modern way.
 
-### 13. OAuth: "Sign in with…" in the browser
+### 12. OAuth: "Sign in with…" in the browser
 
 With the **Authorization code** grant, the user signs in on the
 provider's own page, in their usual web browser: with a password, a
@@ -495,7 +512,7 @@ in, the provider sends the browser back to RandomCard, which listens
 once on this computer, on a port of its own. PKCE makes sure a code that
 leaks on the way is no use to anyone else.)
 
-**The connection:** as in section 12, with **Grant** set to
+**The connection:** as in section 11, with **Grant** set to
 `Authorization code`.
 
 **The sign-in card:** no user name or password fields. Just a button:
@@ -543,11 +560,11 @@ end if
 put url "/api/me" with connection "Movies" into me
 ```
 
-### 14. Company sign-in and single sign-on
+### 13. Company sign-in and single sign-on
 
 **Single sign-on (SSO)** means signing in once and being signed in to
 every app that uses the same provider. It's the provider's job, not
-your stack's, and section 13 already gets it: the browser remembers that
+your stack's, and section 12 already gets it: the browser remembers that
 the user is signed in at the provider. A user who signed in to another
 app at the same provider this morning clicks Sign In in your stack, the
 browser opens, and it comes straight back without asking.
@@ -565,7 +582,7 @@ provider, so the next sign-in doesn't ask; options to send the provider
 hints such as which company sign-in to use; and reading the user's name
 from the sign-in.
 
-### 15. A service that signs in its own way
+### 14. A service that signs in its own way
 
 The types cover the common ways. For anything else, sign requests
 yourself:
@@ -591,7 +608,7 @@ yourself:
 
 ## Part 4: the rest
 
-### 16. Several servers: development, test and the real one
+### 15. Several servers: development, test and the real one
 
 A developer usually has several copies of a service: one on their own
 computer, a test server, the real one. Make each a connection of its own,
@@ -615,7 +632,7 @@ set setting "URL" of connection "Test server" to "https://test.example.com"
 delete connection "Test server"              -- forgets its secrets too
 ```
 
-### 17. A server on your own network, over http
+### 16. A server on your own network, over http
 
 Plain `http://` is unencrypted: anyone on the network between you and
 the server can read what's sent. So a connection that signs in (Key,
@@ -630,7 +647,7 @@ know the network in between can be trusted.
 
 A URL with no scheme gets https, or http for this computer.
 
-### 18. When things go wrong
+### 17. When things go wrong
 
 Every request sets `the result`. Show it, in a dialog rather than a small
 field, since it's often long:
@@ -645,11 +662,11 @@ end showProblem
 |---|---|---|
 | empty | It worked | Nothing |
 | `Connection "X" isn't set up: it needs Password` | A setting is missing | Go to the settings card |
-| `Connection "X" isn't signed in` | No token, or the refresh token ran out | Sign in again (section 12 or 13) |
+| `Connection "X" isn't signed in` | No token, or the refresh token ran out | Sign in again (section 11 or 13) |
 | `401 Unauthorized` | The server refused the credentials | Ask for the password or key again |
 | `403 Forbidden` | Signed in, but not allowed | Tell the user; their account needs the right |
 | `404 Not Found` | Wrong address | Check the URL setting and the path |
-| `… won't sign in over plain http …` | An http server outside your network | Use https (section 17) |
+| `… won't sign in over plain http …` | An http server outside your network | Use https (section 16) |
 | a 3xx such as `302 Found` | A signed-in request was redirected | Requests that carry credentials don't follow redirects; check the URL |
 | no network, timeout | The server didn't answer | Try again; raise `the httpTimeout` for a slow one |
 
@@ -657,14 +674,14 @@ An OAuth request refused with 401 is retried once with a fresh token
 before your script hears about it, so a 401 there really means the user
 isn't allowed in any more.
 
-### 19. What not to do
+### 18. What not to do
 
 - **Don't put secrets in the stack.** Not in a saved field, a script, or
   a custom property: a stack is a file people pass around. Use the
   connection's secret settings, which are kept in memory or the secure
   store, never in the file.
 - **Don't let a password field be saved.** Make it Secure Text and
-  Don't Save (section 9).
+  Don't Save (section 8).
 - **Don't build the `Authorization` header yourself** when a type does
   it; the type keeps the secret out of your scripts and away from other
   servers.
@@ -679,7 +696,7 @@ isn't allowed in any more.
 ## Trying OAuth with a provider of your own
 
 No public provider lets a stranger's app sign its users in, so to try
-sections 12 to 14 (or the Web Ideas cards for them), run a provider on
+sections 11 to 13 (or the Web Ideas cards for them), run a provider on
 your own computer. Keycloak is free and runs in a container:
 
 ```sh
@@ -695,7 +712,7 @@ in as admin and:
 2. **Create a client** named `web-ideas`, the provider's record of your
    stack. Leave **Client authentication** off (a public client: an app on
    people's computers can't keep a secret). Turn on **Standard flow**
-   (section 13) and **Direct access grants** (section 12). Under **Valid
+   (section 12) and **Direct access grants** (section 11). Under **Valid
    redirect URIs**, give `http://127.0.0.1/*`.
 3. In the client's **Advanced** tab, set **Proof Key for Code Exchange
    Code Challenge Method** to `S256`.
@@ -713,9 +730,9 @@ The settings for the connection:
 
 The URL makes the provider itself the service: `put url "/userinfo" with
 connection …` answers a signed-in request with who signed in. Plain http
-is fine here, since it's this computer (section 17).
+is fine here, since it's this computer (section 16).
 
-For single sign-on (section 14), sign in to the realm's own account page,
+For single sign-on (section 13), sign in to the realm's own account page,
 http://localhost:8180/realms/ideas/account, in the same browser: the next
 sign-in from the stack comes straight back without asking.
 

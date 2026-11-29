@@ -4286,7 +4286,7 @@ fn the_web_ideas_stack() {
             panic!("{name}: {e}\n{src}");
         }
     }
-    assert_eq!(stack.cards.len(), 20, "Contents and a card for each of WEB_GUIDE.md's 19 sections");
+    assert_eq!(stack.cards.len(), 19, "Contents and a card for each of WEB_GUIDE.md's 18 sections");
 
     // Each dialog's text goes to the message box instead, where the test
     // reads it.
@@ -4332,7 +4332,7 @@ fn the_web_ideas_stack() {
     answer(&mut i, "put \"acme\" into field \"Tenant Value\"\nsend \"returnInField\" to field \"Tenant Value\"");
     assert_eq!(run(&mut i, "put setting \"Tenant\" of connection \"Echo\""), "acme");
 
-    // 18: the failures that come before any request is sent, each shown
+    // 17: the failures that come before any request is sent, each shown
     // on the card: the request, the result, what it means.
     run(&mut i, "go to card \"Errors\"");
     run(&mut i, "send \"mouseUp\" to button \"Not Set Up\"");
@@ -4342,31 +4342,23 @@ fn the_web_ideas_stack() {
     run(&mut i, "send \"mouseUp\" to button \"Not Signed In\"");
     assert_eq!(run(&mut i, "put field \"Result\""), "Connection \"Never Signed In\" isn't signed in");
 
-    // 10: a card of its own: with its key box empty, it asks for a key.
+    // 9: a key of your own: it stays in its field, and each button hands it
+    // to the connection for its one request only. Empty, they ask for one.
     run(&mut i, "go to card \"Key\"");
+    assert_eq!(answer(&mut i, "send \"mouseUp\" to button \"Test\""), "Type a key first: DEMO_KEY works.");
     assert_eq!(answer(&mut i, "send \"mouseUp\" to button \"Today's Picture\""), "Type a key first: DEMO_KEY works.");
-    assert_eq!(run(&mut i, "put the short name of this card"), "Key");
-
-    // 9: a key kept until the stack closes, then asked for again; the
-    // checkbox is the connection's Remember.
-    run(&mut i, "go to card \"Settings Card\"\nput \"DEMO_KEY\" into field \"Key\"");
-    assert_eq!(run(&mut i, "put the hilite of button \"Remember the key on this computer\""), "false");
-    answer(&mut i, "send \"mouseUp\" to button \"Save\"");
-    assert_eq!(run(&mut i, "put field \"Status\""), "Saved until the stack closes.");
-    assert!(super::connections::store().missing("Web Ideas", &lock(&i.world).stack.connections[2]).is_empty());
+    for gone in ["Save", "Forget", "Remember the key on this computer"] {
+        assert_eq!(run(&mut i, &format!("put there is a button \"{gone}\"")), "false", "{gone}");
+    }
+    let nasa = lock(&i.world).stack.connections.iter().find(|c| c.name == "NASA").cloned().unwrap();
+    assert!(!super::connections::store().missing("Web Ideas", &nasa).is_empty(), "the connection keeps no key");
+    assert!(lock(&i.world).stack.connections.iter().all(|c| c.name != "NASA Key"), "one NASA connection");
     // What a user gave an OAuth card is forgotten with it.
     run(&mut i, "set setting \"Provider URL\" of connection \"Password Sign-In\" to \"http://localhost:8180/realms/ideas\"");
     i.forget_session_secrets();
     assert_eq!(run(&mut i, "put setting \"Provider URL\" of connection \"Password Sign-In\""), "");
-    assert_eq!(
-        answer(&mut i, "send \"mouseUp\" to button \"Test\""),
-        "That didn't work: Connection \"NASA\" isn't set up: it needs Key"
-    );
-    run(&mut i, "set the hilite of button \"Remember the key on this computer\" to true");
-    answer(&mut i, "send \"mouseUp\" to button \"Remember the key on this computer\"");
-    assert_eq!(run(&mut i, "put setting \"Remember\" of connection \"NASA\""), "On this computer");
 
-    // 17: Basic over plain http to the internet isn't sent; the card says why.
+    // 16: Basic over plain http to the internet isn't sent; the card says why.
     run(&mut i, "go to card \"Plain http\"\nput \"web\" into field \"Password\"");
     run(&mut i, "send \"mouseUp\" to button \"Internet, http\"");
     let r = run(&mut i, "put field \"Response Status\"");

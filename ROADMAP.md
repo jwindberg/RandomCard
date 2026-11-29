@@ -383,7 +383,7 @@ Stack (⌘W) or `close window` closes one.
   (`set the hint of button "Keep me signed in" to "…"`) or in a Hint box
   in Button, Field and Image Info, saved with the part. Shown as the
   system shows tooltips, after a moment's rest, in the Browse tool only.
-  Then hints in Web Ideas (its Remember checkboxes, card 18's failures)
+  Then hints in Web Ideas (its Keep me signed in checkbox, card 17's failures)
   and a Tour demo.
 - **Undo for Info dialog changes** and for script edits; the undo history
   covers painting, parts and cards.

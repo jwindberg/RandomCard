@@ -1,10 +1,10 @@
 {
   "format": 1,
   "name": "Web Ideas",
-  "script": "-- Web Ideas: a card for each section of WEB_GUIDE.md, each one working.\n-- The recipes are in the buttons' scripts and the cards' scripts.\n\non openStack\n  set the httpTimeout to 15\n  pass openStack\nend openStack\n\n-- Show what the result says, in a dialog: it's often long (section 18).\non showProblem msg\n  answer msg\nend showProblem",
+  "script": "-- Web Ideas: a card for each section of WEB_GUIDE.md, each one working.\n-- The recipes are in the buttons' scripts and the cards' scripts.\n\non openStack\n  set the httpTimeout to 15\n  pass openStack\nend openStack\n\n-- Show what the result says, in a dialog: it's often long (section 17).\non showProblem msg\n  answer msg\nend showProblem",
   "width": 640,
   "height": 480,
-  "next_id": 328,
+  "next_id": 316,
   "backgrounds": [
     {
       "id": 1,
@@ -112,50 +112,7 @@
     },
     {
       "name": "NASA",
-      "description": "NASA's open APIs, set up on a settings card (section 9)",
-      "elements": [
-        {
-          "name": "Type",
-          "value": "Key",
-          "given": "Fixed",
-          "hint": ""
-        },
-        {
-          "name": "URL",
-          "value": "https://api.nasa.gov",
-          "given": "Fixed",
-          "hint": ""
-        },
-        {
-          "name": "Send as",
-          "value": "Query",
-          "given": "Fixed",
-          "hint": ""
-        },
-        {
-          "name": "Key name",
-          "value": "api_key",
-          "given": "Fixed",
-          "hint": ""
-        },
-        {
-          "name": "Key",
-          "value": "",
-          "given": "Open",
-          "hint": "DEMO_KEY works; a key of your own from api.nasa.gov allows more"
-        },
-        {
-          "name": "Remember",
-          "value": "This session",
-          "given": "Default",
-          "hint": ""
-        }
-      ],
-      "headers": []
-    },
-    {
-      "name": "NASA Key",
-      "description": "NASA's open APIs, with a key (section 10)",
+      "description": "NASA's open APIs, with each user's own key (section 9)",
       "elements": [
         {
           "name": "Type",
@@ -198,7 +155,7 @@
     },
     {
       "name": "Basic Test",
-      "description": "httpbin's Basic test, which lets in the user name and password its address names (section 11)",
+      "description": "httpbin's Basic test, which lets in the user name and password its address names (section 10)",
       "elements": [
         {
           "name": "Type",
@@ -235,7 +192,7 @@
     },
     {
       "name": "Password Sign-In",
-      "description": "A sign-in provider of your own, such as Keycloak (section 12)",
+      "description": "A sign-in provider of your own, such as Keycloak (section 11)",
       "elements": [
         {
           "name": "Type",
@@ -284,7 +241,7 @@
     },
     {
       "name": "Browser Sign-In",
-      "description": "A sign-in provider of your own, such as Keycloak (section 13)",
+      "description": "A sign-in provider of your own, such as Keycloak (section 12)",
       "elements": [
         {
           "name": "Type",
@@ -333,7 +290,7 @@
     },
     {
       "name": "Single Sign-On",
-      "description": "A sign-in provider of your own, such as Keycloak (section 14)",
+      "description": "A sign-in provider of your own, such as Keycloak (section 13)",
       "elements": [
         {
           "name": "Type",
@@ -382,7 +339,7 @@
     },
     {
       "name": "httpbin",
-      "description": "An echo service: it answers with what it was sent (sections 15 and 16)",
+      "description": "An echo service: it answers with what it was sent (sections 14 and 15)",
       "elements": [
         {
           "name": "Type",
@@ -401,7 +358,7 @@
     },
     {
       "name": "Postman Echo",
-      "description": "Another echo service (section 16)",
+      "description": "Another echo service (section 15)",
       "elements": [
         {
           "name": "Type",
@@ -420,7 +377,7 @@
     },
     {
       "name": "Plain http",
-      "description": "Basic over plain http (section 17)",
+      "description": "Basic over plain http (section 16)",
       "elements": [
         {
           "name": "Type",
@@ -457,7 +414,7 @@
     },
     {
       "name": "Not Set Up",
-      "description": "A key that is never given (section 18)",
+      "description": "A key that is never given (section 17)",
       "elements": [
         {
           "name": "Type",
@@ -494,7 +451,7 @@
     },
     {
       "name": "Never Signed In",
-      "description": "An OAuth connection no one signs in to (section 18)",
+      "description": "An OAuth connection no one signs in to (section 17)",
       "elements": [
         {
           "name": "Type",
@@ -618,7 +575,7 @@
           },
           "script": "-- Click a section to go to its card. Card 1 is this one, so section n is\n-- card n + 1.\non mouseUp\n  put line (word 2 of the clickLine) of me into theLine\n  put offset(\".\", theLine) into dot\n  if dot < 2 then exit mouseUp\n  put char 1 to dot - 1 of theLine into n\n  if n is not a number then exit mouseUp\n  visual effect dissolve fast\n  go to card (n + 1)\nend mouseUp",
           "style": "Scrolling",
-          "contents": "Part 1: the web without signing in\n1. Get something from the web\n2. Read the JSON that comes back\n3. Send something to a server\n4. Keep the stack responsive while it waits\n5. Show pictures from the web\n6. Ask a GraphQL server\nPart 2: connections\n7. Named connections: use a service by its name\n8. Sharing a stack: which settings each user can change\n9. Give each user a settings card\nPart 3: signing in\n10. A service that gives you a key\n11. A user name and password (Basic)\n12. OAuth: signing in with your stack's own sign-in card\n13. OAuth: \"Sign in with…\" in the browser\n14. Company sign-in and single sign-on\n15. A service that signs in its own way\nPart 4: the rest\n16. Several servers: development, test and the real one\n17. A server on your own network, over http\n18. When things go wrong\n19. What not to do",
+          "contents": "Part 1: the web without signing in\n1. Get something from the web\n2. Read the JSON that comes back\n3. Send something to a server\n4. Keep the stack responsive while it waits\n5. Show pictures from the web\n6. Ask a GraphQL server\nPart 2: connections\n7. Named connections: use a service by its name\n8. Sharing a stack: which settings each user can change\nPart 3: signing in\n9. A key of your own\n10. A user name and password (Basic)\n11. OAuth: signing in with your stack's own sign-in card\n12. OAuth: \"Sign in with…\" in the browser\n13. Company sign-in and single sign-on\n14. A service that signs in its own way\nPart 4: the rest\n15. Several servers: development, test and the real one\n16. A server on your own network, over http\n17. When things go wrong\n18. What not to do",
           "text_size": 12,
           "text_style": "plain",
           "text_align": "Left",
@@ -3198,8 +3155,8 @@
     },
     {
       "id": 149,
-      "name": "Settings Card",
-      "script": "-- The key box is Secure Text and Don't Save: it's never in the file,\n-- so it starts empty each time the stack opens. The key itself is kept\n-- until the stack closes, or on this computer when the checkbox says so.\non openCard\n  set the hilite of button \"Remember the key on this computer\" to (setting \"Remember\" of connection \"NASA\" is \"On this computer\")\n  put \"Type DEMO_KEY, or a key of your own, then Save and Test.\" into field \"Status\"\nend openCard",
+      "name": "Key",
+      "script": "-- The Key field is Secure Text and Don't Save: it's never in the file,\n-- so it starts empty each time the stack opens. Each button gives the\n-- connection the key for its one request, then takes it back: the key\n-- stays in the field, and nowhere else.\non openCard\n  put \"Type a key of your own, or DEMO_KEY, then Test.\" into field \"Status\"\nend openCard\n\n-- NASA says why in its reply: api.nasa.gov's gateway as error.message\n-- (a key it doesn't know), the APIs behind it as msg. Only JSON is read:\n-- `json` of anything else is a script error.\nfunction nasaSays body\n  if char 1 of word 1 of body is not \"{\" then return empty\n  put key \"message\" of key \"error\" of json body into why\n  if why is empty then put key \"msg\" of json body into why\n  if why is empty then return empty\n  return return & return & \"NASA says:\" && why\nend nasaSays",
       "background": 1,
       "picture": {
         "width": 640,
@@ -3220,7 +3177,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "9. Give each user a settings card",
+          "contents": "9. A key of your own",
           "text_size": 20,
           "text_style": "bold",
           "text_align": "Left",
@@ -3239,7 +3196,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "Part 2. WEB_GUIDE.md, section 9.",
+          "contents": "Part 3. WEB_GUIDE.md, section 9.",
           "text_size": 11,
           "text_style": "italic",
           "text_align": "Left",
@@ -3254,11 +3211,11 @@
             "left": 20,
             "top": 60,
             "right": 620,
-            "bottom": 120
+            "bottom": 138
           },
           "script": "",
           "style": "Transparent",
-          "contents": "RandomCard has no setup form of its own: the stack shows its own. This is the settings card for the connection \"NASA\", whose key each user gives. The key box is secure text: dots on screen, never saved in the stack.",
+          "contents": "Many web services give each user a key of their own. NASA's do: get one free at api.nasa.gov. Type it into the Key field below; it is not saved with the stack. The buttons give the key to the connection \"NASA\", which sends it with each request as api_key. RandomCard has no setup form of its own, so a stack that needs a key asks for it on a card like this one.",
           "text_size": 12,
           "text_style": "plain",
           "text_align": "Left",
@@ -3291,9 +3248,9 @@
           "name": "Key Label",
           "rect": {
             "left": 20,
-            "top": 132,
-            "right": 80,
-            "bottom": 150
+            "top": 146,
+            "right": 60,
+            "bottom": 164
           },
           "script": "",
           "style": "Transparent",
@@ -3309,10 +3266,10 @@
           "kind": "Field",
           "name": "Key",
           "rect": {
-            "left": 80,
-            "top": 128,
+            "left": 60,
+            "top": 142,
             "right": 340,
-            "bottom": 152
+            "bottom": 166
           },
           "script": "",
           "style": "Rectangle",
@@ -3328,126 +3285,115 @@
         {
           "id": 156,
           "kind": "Button",
-          "name": "Save",
-          "rect": {
-            "left": 350,
-            "top": 128,
-            "right": 430,
-            "bottom": 154
-          },
-          "script": "on mouseUp\n  set setting \"Key\" of connection \"NASA\" to field \"Key\"\n  if the result is not empty then\n    answer \"Not saved:\" && the result\n    exit mouseUp\n  end if\n  if the hilite of button \"Remember the key on this computer\" then\n    put \"Saved, in this computer's secure store.\" into field \"Status\"\n  else\n    put \"Saved until the stack closes.\" into field \"Status\"\n  end if\nend mouseUp",
-          "style": "RoundRect"
-        },
-        {
-          "id": 157,
-          "kind": "Button",
-          "name": "Test",
-          "rect": {
-            "left": 440,
-            "top": 128,
-            "right": 520,
-            "bottom": 154
-          },
-          "script": "-- One harmless request, to find out at once whether the settings work.\non mouseUp\n  put url \"/planetary/apod\" with connection \"NASA\" into reply\n  if the result is not empty then\n    answer \"That didn't work:\" && the result\n  else\n    answer \"It works. Today's picture is\" && quote & key \"title\" of json reply & quote & \".\"\n  end if\nend mouseUp",
-          "style": "RoundRect"
-        },
-        {
-          "id": 158,
-          "kind": "Button",
-          "name": "Forget",
-          "rect": {
-            "left": 530,
-            "top": 128,
-            "right": 620,
-            "bottom": 154
-          },
-          "script": "on mouseUp\n  set setting \"Key\" of connection \"NASA\" to empty\n  put \"Forgotten. Requests now say the connection isn't set up.\" into field \"Status\"\nend mouseUp",
-          "style": "RoundRect"
-        },
-        {
-          "id": 159,
-          "kind": "Field",
-          "name": "Where",
-          "rect": {
-            "left": 20,
-            "top": 162,
-            "right": 620,
-            "bottom": 226
-          },
-          "script": "",
-          "style": "Transparent",
-          "contents": "Get a key at api.nasa.gov: give your name and email under \"Generate API Key\", and the key appears at once. Until then, DEMO_KEY works, shared by everyone: about 30 requests an hour. Test asks APOD, the Astronomy Picture of the Day.",
-          "text_size": 12,
-          "text_style": "plain",
-          "text_align": "Left",
-          "lock_text": true,
-          "dont_wrap": false
-        },
-        {
-          "id": 160,
-          "kind": "Button",
           "name": "Get a Key at api.nasa.gov",
           "rect": {
-            "left": 20,
-            "top": 230,
-            "right": 250,
-            "bottom": 254
+            "left": 350,
+            "top": 141,
+            "right": 620,
+            "bottom": 167
           },
           "script": "on mouseUp\n  open url \"https://api.nasa.gov/\"\n  if the result is not empty then answer the result\nend mouseUp",
           "style": "RoundRect"
         },
         {
-          "id": 161,
+          "id": 157,
+          "kind": "Field",
+          "name": "Key Hint",
+          "rect": {
+            "left": 20,
+            "top": 172,
+            "right": 620,
+            "bottom": 190
+          },
+          "script": "",
+          "style": "Transparent",
+          "contents": "Until you have one, DEMO_KEY works, shared by everyone: about 30 requests an hour.",
+          "text_size": 11,
+          "text_style": "italic",
+          "text_align": "Left",
+          "lock_text": true,
+          "dont_wrap": false
+        },
+        {
+          "id": 158,
+          "kind": "Button",
+          "name": "Test",
+          "rect": {
+            "left": 20,
+            "top": 198,
+            "right": 120,
+            "bottom": 224
+          },
+          "script": "-- One harmless request, to find out at once whether the key works.\non mouseUp\n  if field \"Key\" is empty then\n    answer \"Type a key first: DEMO_KEY works.\"\n    exit mouseUp\n  end if\n  set setting \"Key\" of connection \"NASA\" to field \"Key\"\n  put url \"/planetary/apod\" with connection \"NASA\" into reply\n  put the result into problem\n  set setting \"Key\" of connection \"NASA\" to empty\n  if problem is not empty then\n    answer \"That didn't work:\" && problem & nasaSays(reply)\n  else\n    answer \"It works. Today's picture is\" && quote & key \"title\" of json reply & quote & \".\"\n  end if\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 159,
+          "kind": "Button",
+          "name": "Today's Picture",
+          "rect": {
+            "left": 130,
+            "top": 198,
+            "right": 290,
+            "bottom": 224
+          },
+          "script": "-- The connection sends the key as ?api_key=…: the request itself never\n-- mentions it.\non mouseUp\n  if field \"Key\" is empty then\n    answer \"Type a key first: DEMO_KEY works.\"\n    exit mouseUp\n  end if\n  set setting \"Key\" of connection \"NASA\" to field \"Key\"\n  put url \"/planetary/apod\" with connection \"NASA\" into reply\n  put the result into problem\n  set setting \"Key\" of connection \"NASA\" to empty\n  if problem contains \"429\" then\n    answer \"NASA's DEMO_KEY is shared by everyone, and it has run out for now. A free key of your own, from api.nasa.gov, takes a minute.\"\n    exit mouseUp\n  end if\n  if problem is not empty then\n    answer \"That didn't work:\" && problem & nasaSays(reply)\n    exit mouseUp\n  end if\n  put key \"title\" of json reply & return & return & key \"explanation\" of json reply into field \"Reply\"\n  if key \"media_type\" of json reply is \"image\" then\n    put key \"url\" of json reply into image \"Picture\"\n    set the fit of image \"Picture\" to fit\n  else\n    put empty into image \"Picture\"\n  end if\nend mouseUp",
+          "style": "RoundRect"
+        },
+        {
+          "id": 160,
           "kind": "Button",
           "name": "APOD's Documentation",
           "rect": {
-            "left": 260,
-            "top": 230,
-            "right": 460,
-            "bottom": 254
+            "left": 420,
+            "top": 198,
+            "right": 620,
+            "bottom": 224
           },
           "script": "on mouseUp\n  open url \"https://github.com/nasa/apod-api\"\n  if the result is not empty then answer the result\nend mouseUp",
           "style": "RoundRect"
         },
         {
-          "id": 162,
-          "kind": "Button",
-          "name": "Remember the key on this computer",
-          "rect": {
-            "left": 20,
-            "top": 266,
-            "right": 400,
-            "bottom": 286
-          },
-          "script": "-- Changing Remember moves a key already saved, there or back.\non mouseUp\n  if the hilite of me then\n    set setting \"Remember\" of connection \"NASA\" to \"On this computer\"\n  else\n    set setting \"Remember\" of connection \"NASA\" to \"This session\"\n  end if\n  if the result is not empty then answer the result\nend mouseUp",
-          "style": "CheckBox",
-          "auto_hilite": true,
-          "text_align": "Left"
-        },
-        {
-          "id": 163,
+          "id": 161,
           "kind": "Field",
-          "name": "Remember Means",
+          "name": "Reply",
           "rect": {
             "left": 20,
-            "top": 290,
-            "right": 620,
-            "bottom": 340
+            "top": 234,
+            "right": 300,
+            "bottom": 436
           },
           "script": "",
-          "style": "Transparent",
-          "contents": "Unchecked, the key is kept until the stack closes, as a web page keeps a sign-in until its tab closes: the next time, you type it again. Checked, it goes in this computer's secure store. This is the connection's Remember setting.",
+          "style": "Scrolling",
+          "contents": "",
           "text_size": 11,
           "text_style": "plain",
           "text_align": "Left",
-          "lock_text": true,
-          "dont_wrap": false
+          "lock_text": false,
+          "dont_wrap": false,
+          "dont_save": true
+        },
+        {
+          "id": 162,
+          "kind": "Image",
+          "name": "Picture",
+          "rect": {
+            "left": 310,
+            "top": 234,
+            "right": 620,
+            "bottom": 436
+          },
+          "script": "on imageLoaded\n  put \"The picture came.\" into field \"Status\"\nend imageLoaded\n\non imageFailed source, why\n  put \"No picture:\" && why into field \"Status\"\nend imageFailed",
+          "style": "Transparent",
+          "contents": "",
+          "dont_save": true,
+          "fit": "Fit"
         }
       ]
     },
     {
-      "id": 164,
-      "name": "Key",
+      "id": 163,
+      "name": "Basic",
       "script": "",
       "background": 1,
       "picture": {
@@ -3458,7 +3404,7 @@
       "show_pict": true,
       "parts": [
         {
-          "id": 165,
+          "id": 164,
           "kind": "Field",
           "name": "Title",
           "rect": {
@@ -3469,7 +3415,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "10. A service that gives you a key",
+          "contents": "10. A user name and password (Basic)",
           "text_size": 20,
           "text_style": "bold",
           "text_align": "Left",
@@ -3477,7 +3423,7 @@
           "dont_wrap": false
         },
         {
-          "id": 166,
+          "id": 165,
           "kind": "Field",
           "name": "Where",
           "rect": {
@@ -3496,206 +3442,7 @@
           "dont_wrap": false
         },
         {
-          "id": 167,
-          "kind": "Field",
-          "name": "About",
-          "rect": {
-            "left": 20,
-            "top": 60,
-            "right": 620,
-            "bottom": 120
-          },
-          "script": "",
-          "style": "Transparent",
-          "contents": "The connection \"NASA Key\" is of type Key, sent as a query parameter named api_key. The script gives the connection the key, and its requests need nothing more: the connection adds the key, and only to requests under its URL.",
-          "text_size": 12,
-          "text_style": "plain",
-          "text_align": "Left",
-          "lock_text": true,
-          "dont_wrap": false
-        },
-        {
-          "id": 168,
-          "kind": "Field",
-          "name": "Status",
-          "rect": {
-            "left": 220,
-            "top": 448,
-            "right": 620,
-            "bottom": 468
-          },
-          "script": "",
-          "style": "Transparent",
-          "contents": "",
-          "text_size": 11,
-          "text_style": "plain",
-          "text_align": "Right",
-          "lock_text": true,
-          "dont_wrap": false,
-          "dont_save": true
-        },
-        {
-          "id": 169,
-          "kind": "Field",
-          "name": "Key Label",
-          "rect": {
-            "left": 20,
-            "top": 132,
-            "right": 60,
-            "bottom": 150
-          },
-          "script": "",
-          "style": "Transparent",
-          "contents": "Key",
-          "text_size": 12,
-          "text_style": "bold",
-          "text_align": "Left",
-          "lock_text": true,
-          "dont_wrap": false
-        },
-        {
-          "id": 170,
-          "kind": "Field",
-          "name": "Key",
-          "rect": {
-            "left": 60,
-            "top": 128,
-            "right": 300,
-            "bottom": 152
-          },
-          "script": "",
-          "style": "Rectangle",
-          "contents": "",
-          "text_size": 12,
-          "text_style": "plain",
-          "text_align": "Left",
-          "lock_text": false,
-          "dont_wrap": false,
-          "secure_text": true,
-          "dont_save": true
-        },
-        {
-          "id": 171,
-          "kind": "Field",
-          "name": "Key Hint",
-          "rect": {
-            "left": 20,
-            "top": 156,
-            "right": 300,
-            "bottom": 190
-          },
-          "script": "",
-          "style": "Transparent",
-          "contents": "DEMO_KEY works for a few requests an hour; a free key of your own comes from api.nasa.gov.",
-          "text_size": 11,
-          "text_style": "italic",
-          "text_align": "Left",
-          "lock_text": true,
-          "dont_wrap": false
-        },
-        {
-          "id": 172,
-          "kind": "Button",
-          "name": "Today's Picture",
-          "rect": {
-            "left": 20,
-            "top": 196,
-            "right": 180,
-            "bottom": 222
-          },
-          "script": "-- The key goes to the connection, which sends it as ?api_key=…; the\n-- request itself never mentions it.\non mouseUp\n  set setting \"Key\" of connection \"NASA Key\" to field \"Key\"\n  put url \"/planetary/apod\" with connection \"NASA Key\" into reply\n  if the result contains \"isn't set up\" then\n    answer \"Type a key first: DEMO_KEY works.\"\n    exit mouseUp\n  end if\n  if the result contains \"429\" then\n    answer \"NASA's DEMO_KEY is shared by everyone, and it has run out for now. A free key of your own, from api.nasa.gov, takes a minute.\"\n    exit mouseUp\n  end if\n  if the result is not empty then\n    answer \"That didn't work:\" && the result\n    exit mouseUp\n  end if\n  put key \"title\" of json reply & return & return & key \"explanation\" of json reply into field \"Reply\"\n  if key \"media_type\" of json reply is \"image\" then\n    put key \"url\" of json reply into image \"Picture\"\n    set the fit of image \"Picture\" to fit\n  else\n    put empty into image \"Picture\"\n  end if\nend mouseUp",
-          "style": "RoundRect"
-        },
-        {
-          "id": 173,
-          "kind": "Field",
-          "name": "Reply",
-          "rect": {
-            "left": 20,
-            "top": 232,
-            "right": 300,
-            "bottom": 436
-          },
-          "script": "",
-          "style": "Scrolling",
-          "contents": "",
-          "text_size": 11,
-          "text_style": "plain",
-          "text_align": "Left",
-          "lock_text": false,
-          "dont_wrap": false,
-          "dont_save": true
-        },
-        {
-          "id": 174,
-          "kind": "Image",
-          "name": "Picture",
-          "rect": {
-            "left": 310,
-            "top": 128,
-            "right": 620,
-            "bottom": 436
-          },
-          "script": "on imageLoaded\n  put \"The picture came.\" into field \"Status\"\nend imageLoaded\n\non imageFailed source, why\n  put \"No picture:\" && why into field \"Status\"\nend imageFailed",
-          "style": "Transparent",
-          "contents": "",
-          "dont_save": true,
-          "fit": "Fit"
-        }
-      ]
-    },
-    {
-      "id": 175,
-      "name": "Basic",
-      "script": "",
-      "background": 1,
-      "picture": {
-        "width": 640,
-        "height": 480,
-        "data": ""
-      },
-      "show_pict": true,
-      "parts": [
-        {
-          "id": 176,
-          "kind": "Field",
-          "name": "Title",
-          "rect": {
-            "left": 20,
-            "top": 12,
-            "right": 620,
-            "bottom": 40
-          },
-          "script": "",
-          "style": "Transparent",
-          "contents": "11. A user name and password (Basic)",
-          "text_size": 20,
-          "text_style": "bold",
-          "text_align": "Left",
-          "lock_text": true,
-          "dont_wrap": false
-        },
-        {
-          "id": 177,
-          "kind": "Field",
-          "name": "Where",
-          "rect": {
-            "left": 20,
-            "top": 40,
-            "right": 620,
-            "bottom": 56
-          },
-          "script": "",
-          "style": "Transparent",
-          "contents": "Part 3. WEB_GUIDE.md, section 11.",
-          "text_size": 11,
-          "text_style": "italic",
-          "text_align": "Left",
-          "lock_text": true,
-          "dont_wrap": false
-        },
-        {
-          "id": 178,
+          "id": 166,
           "kind": "Field",
           "name": "About",
           "rect": {
@@ -3714,7 +3461,7 @@
           "dont_wrap": false
         },
         {
-          "id": 179,
+          "id": 167,
           "kind": "Field",
           "name": "Status",
           "rect": {
@@ -3734,7 +3481,7 @@
           "dont_save": true
         },
         {
-          "id": 180,
+          "id": 168,
           "kind": "Field",
           "name": "Expects Label",
           "rect": {
@@ -3753,7 +3500,7 @@
           "dont_wrap": false
         },
         {
-          "id": 181,
+          "id": 169,
           "kind": "Field",
           "name": "Expected User Label",
           "rect": {
@@ -3772,7 +3519,7 @@
           "dont_wrap": false
         },
         {
-          "id": 182,
+          "id": 170,
           "kind": "Field",
           "name": "Expected User",
           "rect": {
@@ -3791,7 +3538,7 @@
           "dont_wrap": true
         },
         {
-          "id": 183,
+          "id": 171,
           "kind": "Field",
           "name": "Expected Password Label",
           "rect": {
@@ -3810,7 +3557,7 @@
           "dont_wrap": false
         },
         {
-          "id": 184,
+          "id": 172,
           "kind": "Field",
           "name": "Expected Password",
           "rect": {
@@ -3829,7 +3576,7 @@
           "dont_wrap": true
         },
         {
-          "id": 185,
+          "id": 173,
           "kind": "Field",
           "name": "Sends Label",
           "rect": {
@@ -3848,7 +3595,7 @@
           "dont_wrap": false
         },
         {
-          "id": 186,
+          "id": 174,
           "kind": "Field",
           "name": "User Label",
           "rect": {
@@ -3867,7 +3614,7 @@
           "dont_wrap": false
         },
         {
-          "id": 187,
+          "id": 175,
           "kind": "Field",
           "name": "User name",
           "rect": {
@@ -3886,7 +3633,7 @@
           "dont_wrap": true
         },
         {
-          "id": 188,
+          "id": 176,
           "kind": "Field",
           "name": "Password Label",
           "rect": {
@@ -3905,7 +3652,7 @@
           "dont_wrap": false
         },
         {
-          "id": 189,
+          "id": 177,
           "kind": "Field",
           "name": "Password",
           "rect": {
@@ -3926,7 +3673,7 @@
           "dont_save": true
         },
         {
-          "id": 190,
+          "id": 178,
           "kind": "Button",
           "name": "Try",
           "rect": {
@@ -3939,7 +3686,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 191,
+          "id": 179,
           "kind": "Field",
           "name": "Try Means",
           "rect": {
@@ -3958,7 +3705,7 @@
           "dont_wrap": false
         },
         {
-          "id": 192,
+          "id": 180,
           "kind": "Field",
           "name": "Sent Label",
           "rect": {
@@ -3977,7 +3724,7 @@
           "dont_wrap": false
         },
         {
-          "id": 193,
+          "id": 181,
           "kind": "Field",
           "name": "Sent",
           "rect": {
@@ -3997,7 +3744,7 @@
           "dont_save": true
         },
         {
-          "id": 194,
+          "id": 182,
           "kind": "Field",
           "name": "Received Label",
           "rect": {
@@ -4016,7 +3763,7 @@
           "dont_wrap": false
         },
         {
-          "id": 195,
+          "id": 183,
           "kind": "Field",
           "name": "Response Status",
           "rect": {
@@ -4036,7 +3783,7 @@
           "dont_save": true
         },
         {
-          "id": 196,
+          "id": 184,
           "kind": "Field",
           "name": "Reply",
           "rect": {
@@ -4058,7 +3805,7 @@
       ]
     },
     {
-      "id": 197,
+      "id": 185,
       "name": "OAuth Password",
       "script": "on openCard\n  set the hilite of button \"Keep me signed in\" to (setting \"Remember\" of connection \"Password Sign-In\" is \"On this computer\")\n  put setting \"Provider URL\" of connection \"Password Sign-In\" into field \"Provider URL\"\n  put setting \"Client ID\" of connection \"Password Sign-In\" into field \"Client ID\"\n  put setting \"URL\" of connection \"Password Sign-In\" into field \"Service URL\"\n  showSignedIn\nend openCard\n\non showSignedIn\n  if setting \"Signed in\" of connection \"Password Sign-In\" then\n    put \"Signed in.\" into field \"Status\"\n  else\n    put \"Not signed in.\" into field \"Status\"\n  end if\nend showSignedIn\n\n-- Put the boxes into the connection, in memory: empty when it worked,\n-- else why not. Every button does this first, so the boxes are all the\n-- card needs.\nfunction setProvider\n  set setting \"Provider URL\" of connection \"Password Sign-In\" to field \"Provider URL\"\n  if the result is not empty then return \"Provider URL:\" && the result\n  set setting \"Client ID\" of connection \"Password Sign-In\" to field \"Client ID\"\n  if the result is not empty then return \"Client ID:\" && the result\n  set setting \"URL\" of connection \"Password Sign-In\" to field \"Service URL\"\n  if the result is not empty then return \"Service URL:\" && the result\n  return empty\nend setProvider\n\n-- The service is the provider's own userinfo address, which answers a\n-- signed-in request with who signed in.\non whoAmI\n  put url \"/userinfo\" with connection \"Password Sign-In\" into reply\n  if the result is not empty then\n    answer \"That didn't work:\" && the result\n    exit whoAmI\n  end if\n  put the pretty of json reply into field \"Reply\"\nend whoAmI",
       "background": 1,
@@ -4070,7 +3817,7 @@
       "show_pict": true,
       "parts": [
         {
-          "id": 198,
+          "id": 186,
           "kind": "Field",
           "name": "Title",
           "rect": {
@@ -4081,7 +3828,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "12. OAuth: signing in with your stack's own sign-in card",
+          "contents": "11. OAuth: signing in with your stack's own sign-in card",
           "text_size": 20,
           "text_style": "bold",
           "text_align": "Left",
@@ -4089,7 +3836,7 @@
           "dont_wrap": false
         },
         {
-          "id": 199,
+          "id": 187,
           "kind": "Field",
           "name": "Where",
           "rect": {
@@ -4100,7 +3847,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "Part 3. WEB_GUIDE.md, section 12.",
+          "contents": "Part 3. WEB_GUIDE.md, section 11.",
           "text_size": 11,
           "text_style": "italic",
           "text_align": "Left",
@@ -4108,7 +3855,7 @@
           "dont_wrap": false
         },
         {
-          "id": 200,
+          "id": 188,
           "kind": "Field",
           "name": "About",
           "rect": {
@@ -4127,7 +3874,7 @@
           "dont_wrap": false
         },
         {
-          "id": 201,
+          "id": 189,
           "kind": "Field",
           "name": "Status",
           "rect": {
@@ -4147,7 +3894,7 @@
           "dont_save": true
         },
         {
-          "id": 202,
+          "id": 190,
           "kind": "Field",
           "name": "Provider URL Label",
           "rect": {
@@ -4166,7 +3913,7 @@
           "dont_wrap": false
         },
         {
-          "id": 203,
+          "id": 191,
           "kind": "Field",
           "name": "Provider URL",
           "rect": {
@@ -4185,7 +3932,7 @@
           "dont_wrap": true
         },
         {
-          "id": 204,
+          "id": 192,
           "kind": "Field",
           "name": "Client ID Label",
           "rect": {
@@ -4204,7 +3951,7 @@
           "dont_wrap": false
         },
         {
-          "id": 205,
+          "id": 193,
           "kind": "Field",
           "name": "Client ID",
           "rect": {
@@ -4223,7 +3970,7 @@
           "dont_wrap": true
         },
         {
-          "id": 206,
+          "id": 194,
           "kind": "Field",
           "name": "Service URL Label",
           "rect": {
@@ -4242,7 +3989,7 @@
           "dont_wrap": false
         },
         {
-          "id": 207,
+          "id": 195,
           "kind": "Field",
           "name": "Service URL",
           "rect": {
@@ -4261,7 +4008,7 @@
           "dont_wrap": true
         },
         {
-          "id": 208,
+          "id": 196,
           "kind": "Field",
           "name": "User Label",
           "rect": {
@@ -4280,7 +4027,7 @@
           "dont_wrap": false
         },
         {
-          "id": 209,
+          "id": 197,
           "kind": "Field",
           "name": "User name",
           "rect": {
@@ -4299,7 +4046,7 @@
           "dont_wrap": true
         },
         {
-          "id": 210,
+          "id": 198,
           "kind": "Field",
           "name": "Password Label",
           "rect": {
@@ -4318,7 +4065,7 @@
           "dont_wrap": false
         },
         {
-          "id": 211,
+          "id": 199,
           "kind": "Field",
           "name": "Password",
           "rect": {
@@ -4339,7 +4086,7 @@
           "dont_save": true
         },
         {
-          "id": 212,
+          "id": 200,
           "kind": "Button",
           "name": "Sign In",
           "rect": {
@@ -4352,7 +4099,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 213,
+          "id": 201,
           "kind": "Button",
           "name": "Sign Out",
           "rect": {
@@ -4365,7 +4112,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 214,
+          "id": 202,
           "kind": "Button",
           "name": "Who Am I",
           "rect": {
@@ -4378,7 +4125,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 215,
+          "id": 203,
           "kind": "Button",
           "name": "Keep me signed in",
           "rect": {
@@ -4393,7 +4140,7 @@
           "text_align": "Left"
         },
         {
-          "id": 216,
+          "id": 204,
           "kind": "Field",
           "name": "Reply",
           "rect": {
@@ -4415,7 +4162,7 @@
       ]
     },
     {
-      "id": 217,
+      "id": 205,
       "name": "OAuth Browser",
       "script": "on openCard\n  put setting \"Provider URL\" of connection \"Browser Sign-In\" into field \"Provider URL\"\n  put setting \"Client ID\" of connection \"Browser Sign-In\" into field \"Client ID\"\n  put setting \"URL\" of connection \"Browser Sign-In\" into field \"Service URL\"\n  showSignedIn\nend openCard\n\non showSignedIn\n  if setting \"Signed in\" of connection \"Browser Sign-In\" then\n    put \"Signed in.\" into field \"Status\"\n  else\n    put \"Not signed in.\" into field \"Status\"\n  end if\nend showSignedIn\n\n-- Put the boxes into the connection, in memory: empty when it worked,\n-- else why not. Every button does this first, so the boxes are all the\n-- card needs.\nfunction setProvider\n  set setting \"Provider URL\" of connection \"Browser Sign-In\" to field \"Provider URL\"\n  if the result is not empty then return \"Provider URL:\" && the result\n  set setting \"Client ID\" of connection \"Browser Sign-In\" to field \"Client ID\"\n  if the result is not empty then return \"Client ID:\" && the result\n  set setting \"URL\" of connection \"Browser Sign-In\" to field \"Service URL\"\n  if the result is not empty then return \"Service URL:\" && the result\n  return empty\nend setProvider\n\n-- The service is the provider's own userinfo address, which answers a\n-- signed-in request with who signed in.\non whoAmI\n  put url \"/userinfo\" with connection \"Browser Sign-In\" into reply\n  if the result is not empty then\n    answer \"That didn't work:\" && the result\n    exit whoAmI\n  end if\n  put the pretty of json reply into field \"Reply\"\nend whoAmI",
       "background": 1,
@@ -4427,7 +4174,7 @@
       "show_pict": true,
       "parts": [
         {
-          "id": 218,
+          "id": 206,
           "kind": "Field",
           "name": "Title",
           "rect": {
@@ -4438,7 +4185,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "13. OAuth: \"Sign in with…\" in the browser",
+          "contents": "12. OAuth: \"Sign in with…\" in the browser",
           "text_size": 20,
           "text_style": "bold",
           "text_align": "Left",
@@ -4446,7 +4193,7 @@
           "dont_wrap": false
         },
         {
-          "id": 219,
+          "id": 207,
           "kind": "Field",
           "name": "Where",
           "rect": {
@@ -4457,7 +4204,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "Part 3. WEB_GUIDE.md, section 13.",
+          "contents": "Part 3. WEB_GUIDE.md, section 12.",
           "text_size": 11,
           "text_style": "italic",
           "text_align": "Left",
@@ -4465,7 +4212,7 @@
           "dont_wrap": false
         },
         {
-          "id": 220,
+          "id": 208,
           "kind": "Field",
           "name": "About",
           "rect": {
@@ -4484,7 +4231,7 @@
           "dont_wrap": false
         },
         {
-          "id": 221,
+          "id": 209,
           "kind": "Field",
           "name": "Status",
           "rect": {
@@ -4504,7 +4251,7 @@
           "dont_save": true
         },
         {
-          "id": 222,
+          "id": 210,
           "kind": "Field",
           "name": "Provider URL Label",
           "rect": {
@@ -4523,7 +4270,7 @@
           "dont_wrap": false
         },
         {
-          "id": 223,
+          "id": 211,
           "kind": "Field",
           "name": "Provider URL",
           "rect": {
@@ -4542,7 +4289,7 @@
           "dont_wrap": true
         },
         {
-          "id": 224,
+          "id": 212,
           "kind": "Field",
           "name": "Client ID Label",
           "rect": {
@@ -4561,7 +4308,7 @@
           "dont_wrap": false
         },
         {
-          "id": 225,
+          "id": 213,
           "kind": "Field",
           "name": "Client ID",
           "rect": {
@@ -4580,7 +4327,7 @@
           "dont_wrap": true
         },
         {
-          "id": 226,
+          "id": 214,
           "kind": "Field",
           "name": "Service URL Label",
           "rect": {
@@ -4599,7 +4346,7 @@
           "dont_wrap": false
         },
         {
-          "id": 227,
+          "id": 215,
           "kind": "Field",
           "name": "Service URL",
           "rect": {
@@ -4618,7 +4365,7 @@
           "dont_wrap": true
         },
         {
-          "id": 228,
+          "id": 216,
           "kind": "Button",
           "name": "Sign In in the Browser",
           "rect": {
@@ -4631,7 +4378,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 229,
+          "id": 217,
           "kind": "Button",
           "name": "Who Am I, Signing In If Needed",
           "rect": {
@@ -4644,7 +4391,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 230,
+          "id": 218,
           "kind": "Button",
           "name": "Sign Out",
           "rect": {
@@ -4657,7 +4404,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 231,
+          "id": 219,
           "kind": "Field",
           "name": "Reply",
           "rect": {
@@ -4679,7 +4426,7 @@
       ]
     },
     {
-      "id": 232,
+      "id": 220,
       "name": "Single Sign-On",
       "script": "on openCard\n  put setting \"Provider URL\" of connection \"Single Sign-On\" into field \"Provider URL\"\n  put setting \"Client ID\" of connection \"Single Sign-On\" into field \"Client ID\"\n  put setting \"URL\" of connection \"Single Sign-On\" into field \"Service URL\"\n  showSignedIn\nend openCard\n\non showSignedIn\n  if setting \"Signed in\" of connection \"Single Sign-On\" then\n    put \"Signed in.\" into field \"Status\"\n  else\n    put \"Not signed in.\" into field \"Status\"\n  end if\nend showSignedIn\n\n-- Put the boxes into the connection, in memory: empty when it worked,\n-- else why not. Every button does this first, so the boxes are all the\n-- card needs.\nfunction setProvider\n  set setting \"Provider URL\" of connection \"Single Sign-On\" to field \"Provider URL\"\n  if the result is not empty then return \"Provider URL:\" && the result\n  set setting \"Client ID\" of connection \"Single Sign-On\" to field \"Client ID\"\n  if the result is not empty then return \"Client ID:\" && the result\n  set setting \"URL\" of connection \"Single Sign-On\" to field \"Service URL\"\n  if the result is not empty then return \"Service URL:\" && the result\n  return empty\nend setProvider\n\n-- The service is the provider's own userinfo address, which answers a\n-- signed-in request with who signed in.\non whoAmI\n  put url \"/userinfo\" with connection \"Single Sign-On\" into reply\n  if the result is not empty then\n    answer \"That didn't work:\" && the result\n    exit whoAmI\n  end if\n  put the pretty of json reply into field \"Reply\"\nend whoAmI",
       "background": 1,
@@ -4691,7 +4438,7 @@
       "show_pict": true,
       "parts": [
         {
-          "id": 233,
+          "id": 221,
           "kind": "Field",
           "name": "Title",
           "rect": {
@@ -4702,7 +4449,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "14. Company sign-in and single sign-on",
+          "contents": "13. Company sign-in and single sign-on",
           "text_size": 20,
           "text_style": "bold",
           "text_align": "Left",
@@ -4710,7 +4457,7 @@
           "dont_wrap": false
         },
         {
-          "id": 234,
+          "id": 222,
           "kind": "Field",
           "name": "Where",
           "rect": {
@@ -4721,7 +4468,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "Part 3. WEB_GUIDE.md, section 14.",
+          "contents": "Part 3. WEB_GUIDE.md, section 13.",
           "text_size": 11,
           "text_style": "italic",
           "text_align": "Left",
@@ -4729,7 +4476,7 @@
           "dont_wrap": false
         },
         {
-          "id": 235,
+          "id": 223,
           "kind": "Field",
           "name": "About",
           "rect": {
@@ -4748,7 +4495,7 @@
           "dont_wrap": false
         },
         {
-          "id": 236,
+          "id": 224,
           "kind": "Field",
           "name": "Status",
           "rect": {
@@ -4768,7 +4515,7 @@
           "dont_save": true
         },
         {
-          "id": 237,
+          "id": 225,
           "kind": "Field",
           "name": "Provider URL Label",
           "rect": {
@@ -4787,7 +4534,7 @@
           "dont_wrap": false
         },
         {
-          "id": 238,
+          "id": 226,
           "kind": "Field",
           "name": "Provider URL",
           "rect": {
@@ -4806,7 +4553,7 @@
           "dont_wrap": true
         },
         {
-          "id": 239,
+          "id": 227,
           "kind": "Field",
           "name": "Client ID Label",
           "rect": {
@@ -4825,7 +4572,7 @@
           "dont_wrap": false
         },
         {
-          "id": 240,
+          "id": 228,
           "kind": "Field",
           "name": "Client ID",
           "rect": {
@@ -4844,7 +4591,7 @@
           "dont_wrap": true
         },
         {
-          "id": 241,
+          "id": 229,
           "kind": "Field",
           "name": "Service URL Label",
           "rect": {
@@ -4863,7 +4610,7 @@
           "dont_wrap": false
         },
         {
-          "id": 242,
+          "id": 230,
           "kind": "Field",
           "name": "Service URL",
           "rect": {
@@ -4882,7 +4629,7 @@
           "dont_wrap": true
         },
         {
-          "id": 243,
+          "id": 231,
           "kind": "Button",
           "name": "Sign In in the Browser",
           "rect": {
@@ -4895,7 +4642,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 244,
+          "id": 232,
           "kind": "Button",
           "name": "Sign Out, Then In Again",
           "rect": {
@@ -4908,7 +4655,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 245,
+          "id": 233,
           "kind": "Field",
           "name": "Company",
           "rect": {
@@ -4929,7 +4676,7 @@
       ]
     },
     {
-      "id": 246,
+      "id": 234,
       "name": "Own Way",
       "script": "",
       "background": 1,
@@ -4941,7 +4688,7 @@
       "show_pict": true,
       "parts": [
         {
-          "id": 247,
+          "id": 235,
           "kind": "Field",
           "name": "Title",
           "rect": {
@@ -4952,7 +4699,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "15. A service that signs in its own way",
+          "contents": "14. A service that signs in its own way",
           "text_size": 20,
           "text_style": "bold",
           "text_align": "Left",
@@ -4960,7 +4707,7 @@
           "dont_wrap": false
         },
         {
-          "id": 248,
+          "id": 236,
           "kind": "Field",
           "name": "Where",
           "rect": {
@@ -4971,7 +4718,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "Part 3. WEB_GUIDE.md, section 15.",
+          "contents": "Part 3. WEB_GUIDE.md, section 14.",
           "text_size": 11,
           "text_style": "italic",
           "text_align": "Left",
@@ -4979,7 +4726,7 @@
           "dont_wrap": false
         },
         {
-          "id": 249,
+          "id": 237,
           "kind": "Field",
           "name": "About",
           "rect": {
@@ -4998,7 +4745,7 @@
           "dont_wrap": false
         },
         {
-          "id": 250,
+          "id": 238,
           "kind": "Field",
           "name": "Status",
           "rect": {
@@ -5018,7 +4765,7 @@
           "dont_save": true
         },
         {
-          "id": 251,
+          "id": 239,
           "kind": "Field",
           "name": "User Label",
           "rect": {
@@ -5037,7 +4784,7 @@
           "dont_wrap": false
         },
         {
-          "id": 252,
+          "id": 240,
           "kind": "Field",
           "name": "User name",
           "rect": {
@@ -5056,7 +4803,7 @@
           "dont_wrap": true
         },
         {
-          "id": 253,
+          "id": 241,
           "kind": "Field",
           "name": "Password Label",
           "rect": {
@@ -5075,7 +4822,7 @@
           "dont_wrap": false
         },
         {
-          "id": 254,
+          "id": 242,
           "kind": "Field",
           "name": "Password",
           "rect": {
@@ -5096,7 +4843,7 @@
           "dont_save": true
         },
         {
-          "id": 255,
+          "id": 243,
           "kind": "Button",
           "name": "Build the Header",
           "rect": {
@@ -5109,7 +4856,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 256,
+          "id": 244,
           "kind": "Field",
           "name": "Build Means",
           "rect": {
@@ -5128,7 +4875,7 @@
           "dont_wrap": false
         },
         {
-          "id": 257,
+          "id": 245,
           "kind": "Field",
           "name": "Header Label",
           "rect": {
@@ -5147,7 +4894,7 @@
           "dont_wrap": false
         },
         {
-          "id": 258,
+          "id": 246,
           "kind": "Field",
           "name": "Header",
           "rect": {
@@ -5166,7 +4913,7 @@
           "dont_wrap": true
         },
         {
-          "id": 259,
+          "id": 247,
           "kind": "Button",
           "name": "Send It",
           "rect": {
@@ -5179,7 +4926,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 260,
+          "id": 248,
           "kind": "Field",
           "name": "Sent Label",
           "rect": {
@@ -5198,7 +4945,7 @@
           "dont_wrap": false
         },
         {
-          "id": 261,
+          "id": 249,
           "kind": "Field",
           "name": "Sent",
           "rect": {
@@ -5218,7 +4965,7 @@
           "dont_save": true
         },
         {
-          "id": 262,
+          "id": 250,
           "kind": "Field",
           "name": "Response Status",
           "rect": {
@@ -5238,7 +4985,7 @@
           "dont_save": true
         },
         {
-          "id": 263,
+          "id": 251,
           "kind": "Field",
           "name": "Reply Label",
           "rect": {
@@ -5257,7 +5004,7 @@
           "dont_wrap": false
         },
         {
-          "id": 264,
+          "id": 252,
           "kind": "Field",
           "name": "Reply",
           "rect": {
@@ -5279,7 +5026,7 @@
       ]
     },
     {
-      "id": 265,
+      "id": 253,
       "name": "Several Servers",
       "script": "on openCard\n  put \"httpbin:\" && setting \"URL\" of connection \"httpbin\" & return & ¬\n      \"Postman Echo:\" && setting \"URL\" of connection \"Postman Echo\" into field \"Servers\"\nend openCard\n\n-- The connection requests go to: the one named in the box.\nfunction activeConnection\n  return field \"Active connection\"\nend activeConnection",
       "background": 1,
@@ -5291,7 +5038,7 @@
       "show_pict": true,
       "parts": [
         {
-          "id": 266,
+          "id": 254,
           "kind": "Field",
           "name": "Title",
           "rect": {
@@ -5302,7 +5049,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "16. Several servers: development, test and the real one",
+          "contents": "15. Several servers: development, test and the real one",
           "text_size": 20,
           "text_style": "bold",
           "text_align": "Left",
@@ -5310,7 +5057,7 @@
           "dont_wrap": false
         },
         {
-          "id": 267,
+          "id": 255,
           "kind": "Field",
           "name": "Where",
           "rect": {
@@ -5321,7 +5068,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "Part 4. WEB_GUIDE.md, section 16.",
+          "contents": "Part 4. WEB_GUIDE.md, section 15.",
           "text_size": 11,
           "text_style": "italic",
           "text_align": "Left",
@@ -5329,7 +5076,7 @@
           "dont_wrap": false
         },
         {
-          "id": 268,
+          "id": 256,
           "kind": "Field",
           "name": "About",
           "rect": {
@@ -5348,7 +5095,7 @@
           "dont_wrap": false
         },
         {
-          "id": 269,
+          "id": 257,
           "kind": "Field",
           "name": "Status",
           "rect": {
@@ -5368,7 +5115,7 @@
           "dont_save": true
         },
         {
-          "id": 270,
+          "id": 258,
           "kind": "Field",
           "name": "Servers Label",
           "rect": {
@@ -5387,7 +5134,7 @@
           "dont_wrap": false
         },
         {
-          "id": 271,
+          "id": 259,
           "kind": "Field",
           "name": "Servers",
           "rect": {
@@ -5407,7 +5154,7 @@
           "dont_save": true
         },
         {
-          "id": 272,
+          "id": 260,
           "kind": "Field",
           "name": "Active Label",
           "rect": {
@@ -5426,7 +5173,7 @@
           "dont_wrap": false
         },
         {
-          "id": 273,
+          "id": 261,
           "kind": "Field",
           "name": "Active connection",
           "rect": {
@@ -5446,7 +5193,7 @@
           "choices": "httpbin\nPostman Echo"
         },
         {
-          "id": 274,
+          "id": 262,
           "kind": "Button",
           "name": "Ask",
           "rect": {
@@ -5459,7 +5206,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 275,
+          "id": 263,
           "kind": "Field",
           "name": "Ask Means",
           "rect": {
@@ -5478,7 +5225,7 @@
           "dont_wrap": false
         },
         {
-          "id": 276,
+          "id": 264,
           "kind": "Field",
           "name": "Sent Label",
           "rect": {
@@ -5497,7 +5244,7 @@
           "dont_wrap": false
         },
         {
-          "id": 277,
+          "id": 265,
           "kind": "Field",
           "name": "Sent",
           "rect": {
@@ -5517,7 +5264,7 @@
           "dont_save": true
         },
         {
-          "id": 278,
+          "id": 266,
           "kind": "Field",
           "name": "Response Status",
           "rect": {
@@ -5537,7 +5284,7 @@
           "dont_save": true
         },
         {
-          "id": 279,
+          "id": 267,
           "kind": "Field",
           "name": "Reply",
           "rect": {
@@ -5559,7 +5306,7 @@
       ]
     },
     {
-      "id": 280,
+      "id": 268,
       "name": "Plain http",
       "script": "",
       "background": 1,
@@ -5571,7 +5318,7 @@
       "show_pict": true,
       "parts": [
         {
-          "id": 281,
+          "id": 269,
           "kind": "Field",
           "name": "Title",
           "rect": {
@@ -5582,7 +5329,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "17. A server on your own network, over http",
+          "contents": "16. A server on your own network, over http",
           "text_size": 20,
           "text_style": "bold",
           "text_align": "Left",
@@ -5590,7 +5337,7 @@
           "dont_wrap": false
         },
         {
-          "id": 282,
+          "id": 270,
           "kind": "Field",
           "name": "Where",
           "rect": {
@@ -5601,7 +5348,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "Part 4. WEB_GUIDE.md, section 17.",
+          "contents": "Part 4. WEB_GUIDE.md, section 16.",
           "text_size": 11,
           "text_style": "italic",
           "text_align": "Left",
@@ -5609,7 +5356,7 @@
           "dont_wrap": false
         },
         {
-          "id": 283,
+          "id": 271,
           "kind": "Field",
           "name": "About",
           "rect": {
@@ -5628,7 +5375,7 @@
           "dont_wrap": false
         },
         {
-          "id": 284,
+          "id": 272,
           "kind": "Field",
           "name": "Status",
           "rect": {
@@ -5648,7 +5395,7 @@
           "dont_save": true
         },
         {
-          "id": 285,
+          "id": 273,
           "kind": "Field",
           "name": "Try Label",
           "rect": {
@@ -5667,7 +5414,7 @@
           "dont_wrap": false
         },
         {
-          "id": 286,
+          "id": 274,
           "kind": "Button",
           "name": "Internet, http",
           "rect": {
@@ -5680,7 +5427,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 287,
+          "id": 275,
           "kind": "Button",
           "name": "Internet, https",
           "rect": {
@@ -5693,7 +5440,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 288,
+          "id": 276,
           "kind": "Button",
           "name": "This computer, http",
           "rect": {
@@ -5706,7 +5453,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 289,
+          "id": 277,
           "kind": "Field",
           "name": "URL Label",
           "rect": {
@@ -5725,7 +5472,7 @@
           "dont_wrap": false
         },
         {
-          "id": 290,
+          "id": 278,
           "kind": "Field",
           "name": "URL",
           "rect": {
@@ -5744,7 +5491,7 @@
           "dont_wrap": true
         },
         {
-          "id": 291,
+          "id": 279,
           "kind": "Button",
           "name": "Try",
           "rect": {
@@ -5757,7 +5504,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 292,
+          "id": 280,
           "kind": "Field",
           "name": "Password Label",
           "rect": {
@@ -5776,7 +5523,7 @@
           "dont_wrap": false
         },
         {
-          "id": 293,
+          "id": 281,
           "kind": "Field",
           "name": "Password",
           "rect": {
@@ -5797,7 +5544,7 @@
           "dont_save": true
         },
         {
-          "id": 294,
+          "id": 282,
           "kind": "Field",
           "name": "Password Means",
           "rect": {
@@ -5808,7 +5555,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "Type web: httpbin's test password.",
+          "contents": "httpbin's test password is \"web\"",
           "text_size": 11,
           "text_style": "italic",
           "text_align": "Left",
@@ -5816,7 +5563,7 @@
           "dont_wrap": false
         },
         {
-          "id": 295,
+          "id": 283,
           "kind": "Field",
           "name": "Sent Label",
           "rect": {
@@ -5835,7 +5582,7 @@
           "dont_wrap": false
         },
         {
-          "id": 296,
+          "id": 284,
           "kind": "Field",
           "name": "Sent",
           "rect": {
@@ -5855,7 +5602,7 @@
           "dont_save": true
         },
         {
-          "id": 297,
+          "id": 285,
           "kind": "Field",
           "name": "Received Label",
           "rect": {
@@ -5874,7 +5621,7 @@
           "dont_wrap": false
         },
         {
-          "id": 298,
+          "id": 286,
           "kind": "Field",
           "name": "Response Status",
           "rect": {
@@ -5894,7 +5641,7 @@
           "dont_save": true
         },
         {
-          "id": 299,
+          "id": 287,
           "kind": "Field",
           "name": "Local Means",
           "rect": {
@@ -5915,7 +5662,7 @@
       ]
     },
     {
-      "id": 300,
+      "id": 288,
       "name": "Errors",
       "script": "-- Show one failure: the request, what the result said, what it means and\n-- what a stack does about it.\non report theResult, sent, means, todo\n  put sent into field \"Sent\"\n  if theResult is empty then put \"(empty)\" into theResult\n  put theResult into field \"Result\"\n  put means into field \"Means\"\n  put todo into field \"To Do\"\nend report",
       "background": 1,
@@ -5927,7 +5674,7 @@
       "show_pict": true,
       "parts": [
         {
-          "id": 301,
+          "id": 289,
           "kind": "Field",
           "name": "Title",
           "rect": {
@@ -5938,7 +5685,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "18. When things go wrong",
+          "contents": "17. When things go wrong",
           "text_size": 20,
           "text_style": "bold",
           "text_align": "Left",
@@ -5946,7 +5693,7 @@
           "dont_wrap": false
         },
         {
-          "id": 302,
+          "id": 290,
           "kind": "Field",
           "name": "Where",
           "rect": {
@@ -5957,7 +5704,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "Part 4. WEB_GUIDE.md, section 18.",
+          "contents": "Part 4. WEB_GUIDE.md, section 17.",
           "text_size": 11,
           "text_style": "italic",
           "text_align": "Left",
@@ -5965,7 +5712,7 @@
           "dont_wrap": false
         },
         {
-          "id": 303,
+          "id": 291,
           "kind": "Field",
           "name": "About",
           "rect": {
@@ -5984,7 +5731,7 @@
           "dont_wrap": false
         },
         {
-          "id": 304,
+          "id": 292,
           "kind": "Field",
           "name": "Status",
           "rect": {
@@ -6004,7 +5751,7 @@
           "dont_save": true
         },
         {
-          "id": 305,
+          "id": 293,
           "kind": "Button",
           "name": "Not Set Up",
           "rect": {
@@ -6017,7 +5764,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 306,
+          "id": 294,
           "kind": "Button",
           "name": "Not Signed In",
           "rect": {
@@ -6030,7 +5777,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 307,
+          "id": 295,
           "kind": "Button",
           "name": "401",
           "rect": {
@@ -6043,7 +5790,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 308,
+          "id": 296,
           "kind": "Button",
           "name": "403",
           "rect": {
@@ -6056,7 +5803,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 309,
+          "id": 297,
           "kind": "Button",
           "name": "404",
           "rect": {
@@ -6069,7 +5816,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 310,
+          "id": 298,
           "kind": "Button",
           "name": "No Such Server",
           "rect": {
@@ -6082,7 +5829,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 311,
+          "id": 299,
           "kind": "Button",
           "name": "Too Slow",
           "rect": {
@@ -6095,7 +5842,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 312,
+          "id": 300,
           "kind": "Button",
           "name": "It Works",
           "rect": {
@@ -6108,7 +5855,7 @@
           "style": "RoundRect"
         },
         {
-          "id": 313,
+          "id": 301,
           "kind": "Field",
           "name": "Sent Label",
           "rect": {
@@ -6127,7 +5874,7 @@
           "dont_wrap": false
         },
         {
-          "id": 314,
+          "id": 302,
           "kind": "Field",
           "name": "Sent",
           "rect": {
@@ -6147,7 +5894,7 @@
           "dont_save": true
         },
         {
-          "id": 315,
+          "id": 303,
           "kind": "Field",
           "name": "Result Label",
           "rect": {
@@ -6166,7 +5913,7 @@
           "dont_wrap": false
         },
         {
-          "id": 316,
+          "id": 304,
           "kind": "Field",
           "name": "Result",
           "rect": {
@@ -6186,7 +5933,7 @@
           "dont_save": true
         },
         {
-          "id": 317,
+          "id": 305,
           "kind": "Field",
           "name": "Means Label",
           "rect": {
@@ -6205,7 +5952,7 @@
           "dont_wrap": false
         },
         {
-          "id": 318,
+          "id": 306,
           "kind": "Field",
           "name": "Means",
           "rect": {
@@ -6225,7 +5972,7 @@
           "dont_save": true
         },
         {
-          "id": 319,
+          "id": 307,
           "kind": "Field",
           "name": "To Do Label",
           "rect": {
@@ -6244,7 +5991,7 @@
           "dont_wrap": false
         },
         {
-          "id": 320,
+          "id": 308,
           "kind": "Field",
           "name": "To Do",
           "rect": {
@@ -6266,7 +6013,7 @@
       ]
     },
     {
-      "id": 321,
+      "id": 309,
       "name": "What Not To Do",
       "script": "",
       "background": 1,
@@ -6278,7 +6025,7 @@
       "show_pict": true,
       "parts": [
         {
-          "id": 322,
+          "id": 310,
           "kind": "Field",
           "name": "Title",
           "rect": {
@@ -6289,7 +6036,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "19. What not to do",
+          "contents": "18. What not to do",
           "text_size": 20,
           "text_style": "bold",
           "text_align": "Left",
@@ -6297,7 +6044,7 @@
           "dont_wrap": false
         },
         {
-          "id": 323,
+          "id": 311,
           "kind": "Field",
           "name": "Where",
           "rect": {
@@ -6308,7 +6055,7 @@
           },
           "script": "",
           "style": "Transparent",
-          "contents": "Part 4. WEB_GUIDE.md, section 19.",
+          "contents": "Part 4. WEB_GUIDE.md, section 18.",
           "text_size": 11,
           "text_style": "italic",
           "text_align": "Left",
@@ -6316,7 +6063,7 @@
           "dont_wrap": false
         },
         {
-          "id": 324,
+          "id": 312,
           "kind": "Field",
           "name": "About",
           "rect": {
@@ -6335,7 +6082,7 @@
           "dont_wrap": false
         },
         {
-          "id": 325,
+          "id": 313,
           "kind": "Field",
           "name": "Status",
           "rect": {
@@ -6355,7 +6102,7 @@
           "dont_save": true
         },
         {
-          "id": 326,
+          "id": 314,
           "kind": "Field",
           "name": "List",
           "rect": {
@@ -6374,7 +6121,7 @@
           "dont_wrap": false
         },
         {
-          "id": 327,
+          "id": 315,
           "kind": "Field",
           "name": "Secrets",
           "rect": {
