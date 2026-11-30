@@ -4342,12 +4342,11 @@ fn the_web_ideas_stack() {
     run(&mut i, "send \"mouseUp\" to button \"Not Signed In\"");
     assert_eq!(run(&mut i, "put field \"Result\""), "Connection \"Never Signed In\" isn't signed in");
 
-    // 9: a key of your own: it stays in its field, and each button hands it
-    // to the connection for its one request only. Empty, they ask for one.
+    // 9: a key of your own: it stays in its field, and the button hands it
+    // to the connection for its one request only. Empty, it asks for one.
     run(&mut i, "go to card \"Key\"");
-    assert_eq!(answer(&mut i, "send \"mouseUp\" to button \"Test\""), "Type a key first: DEMO_KEY works.");
-    assert_eq!(answer(&mut i, "send \"mouseUp\" to button \"Today's Picture\""), "Type a key first: DEMO_KEY works.");
-    for gone in ["Save", "Forget", "Remember the key on this computer"] {
+    assert_eq!(answer(&mut i, "send \"mouseUp\" to button \"Earth Today\""), "Type a key first: DEMO_KEY works.");
+    for gone in ["Save", "Forget", "Remember the key on this computer", "Test", "Today's Picture"] {
         assert_eq!(run(&mut i, &format!("put there is a button \"{gone}\"")), "false", "{gone}");
     }
     let nasa = lock(&i.world).stack.connections.iter().find(|c| c.name == "NASA").cloned().unwrap();

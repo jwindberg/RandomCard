@@ -831,7 +831,7 @@ language's side is `src/runtime/web.rs`.
 
    ~~**A Web Ideas stack for WEB_GUIDE.md,**~~ Done (2026-11-28):
    `examples/Web Ideas.rcstack`, made by `tools/make_web_ideas.py`, with
-   NASA's APOD for the key card and WEB_GUIDE.md's "Trying OAuth with a
+   NASA's EPIC for the key card and WEB_GUIDE.md's "Trying OAuth with a
    provider of your own" (Keycloak in a container) for the OAuth cards.
    Still open: a stack can't tell whether a secret setting is saved
    without reading it, which stops the script, so a settings card can't

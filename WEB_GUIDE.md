@@ -397,7 +397,7 @@ you get from the service's website, which identifies your account.
 
 Requests need nothing more: the connection adds the key, and the request
 itself never mentions it. How long the connection keeps the key is up to
-your stack. The Web Ideas card keeps it only in the field: each button
+your stack. The Web Ideas card keeps it only in the field: its button
 gives it to the connection for its one request, then takes it back.
 
 ```hypertalk

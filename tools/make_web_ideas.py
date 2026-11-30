@@ -469,11 +469,11 @@ end mouseUp
 
 KEY_CARD_SCRIPT = r'''
 -- The Key field is Secure Text and Don't Save: it's never in the file,
--- so it starts empty each time the stack opens. Each button gives the
+-- so it starts empty each time the stack opens. The button gives the
 -- connection the key for its one request, then takes it back: the key
 -- stays in the field, and nowhere else.
 on openCard
-  put "Type a key of your own, or DEMO_KEY, then Test." into field "Status"
+  put "Type a key of your own, or DEMO_KEY, then click Earth Today." into field "Status"
 end openCard
 
 -- NASA says why in its reply: api.nasa.gov's gateway as error.message
@@ -488,35 +488,18 @@ function nasaSays body
 end nasaSays
 '''
 
-TEST_KEY_SCRIPT = r'''
--- One harmless request, to find out at once whether the key works.
-on mouseUp
-  if field "Key" is empty then
-    answer "Type a key first: DEMO_KEY works."
-    exit mouseUp
-  end if
-  set setting "Key" of connection "NASA" to field "Key"
-  put url "/planetary/apod" with connection "NASA" into reply
-  put the result into problem
-  set setting "Key" of connection "NASA" to empty
-  if problem is not empty then
-    answer "That didn't work:" && problem & nasaSays(reply)
-  else
-    answer "It works. Today's picture is" && quote & key "title" of json reply & quote & "."
-  end if
-end mouseUp
-'''
-
 KEY_SCRIPT = r'''
--- The connection sends the key as ?api_key=…: the request itself never
--- mentions it.
+-- EPIC, a NASA camera a million miles out, photographs the whole sunlit
+-- Earth about a dozen times a day. The connection sends the key as
+-- ?api_key=…: the request itself never mentions it. The picture comes
+-- from EPIC's archive, which needs no key.
 on mouseUp
   if field "Key" is empty then
     answer "Type a key first: DEMO_KEY works."
     exit mouseUp
   end if
   set setting "Key" of connection "NASA" to field "Key"
-  put url "/planetary/apod" with connection "NASA" into reply
+  put url "/EPIC/api/natural" with connection "NASA" into reply
   put the result into problem
   set setting "Key" of connection "NASA" to empty
   if problem contains "429" then
@@ -527,13 +510,11 @@ on mouseUp
     answer "That didn't work:" && problem & nasaSays(reply)
     exit mouseUp
   end if
-  put key "title" of json reply & return & return & key "explanation" of json reply into field "Reply"
-  if key "media_type" of json reply is "image" then
-    put key "url" of json reply into image "Picture"
-    set the fit of image "Picture" to fit
-  else
-    put empty into image "Picture"
-  end if
+  put element last of json reply into newest
+  put key "date" of json newest into d -- 2026-11-26 14:28:00
+  put key "caption" of json newest & return & return & "Taken" && d && "UTC." into field "Reply"
+  put "https://epic.gsfc.nasa.gov/archive/natural/" & char 1 to 4 of d & "/" & char 6 to 7 of d & "/" & ¬
+      char 9 to 10 of d & "/jpg/" & key "image" of json newest & ".jpg" into image "Picture"
 end mouseUp
 '''
 
@@ -979,7 +960,7 @@ def build():
 
     p = section('Key', 9, 'Many web services give each user a key of their own. NASA\'s do: get one free at '
                          'api.nasa.gov. Type it into the Key field below; it is not saved with the stack. The '
-                         'buttons give the key to the connection "NASA", which sends it with each request as '
+                         'button gives the key to the connection "NASA", which sends it with its request as '
                          'api_key. RandomCard has no setup form of its own, so a stack that needs a key asks for '
                          'it on a card like this one.', KEY_CARD_SCRIPT, about_height=78)
     p.append(label('Key Label', (20, 146, 60, 164), 'Key', 12, bold=True))
@@ -989,10 +970,9 @@ def build():
                     'end mouseUp'))
     p.append(label('Key Hint', (20, 172, 620, 190), 'Until you have one, DEMO_KEY works, shared by everyone: about 30 '
                                                      'requests an hour.', 11, text_style='italic'))
-    p.append(button('Test', (20, 198, 120, 224), TEST_KEY_SCRIPT))
-    p.append(button("Today's Picture", (130, 198, 290, 224), KEY_SCRIPT))
-    p.append(button("APOD's Documentation", (420, 198, 620, 224),
-                    'on mouseUp\n  open url "https://github.com/nasa/apod-api"\n  if the result is not empty then '
+    p.append(button('Earth Today', (20, 198, 140, 224), KEY_SCRIPT))
+    p.append(button("EPIC's Documentation", (420, 198, 620, 224),
+                    'on mouseUp\n  open url "https://epic.gsfc.nasa.gov/about/api"\n  if the result is not empty then '
                     'answer the result\nend mouseUp'))
     p.append(reply((20, 234, 300, 436)))
     p.append(image('Picture', (310, 234, 620, 436), PICTURE_IMAGE_SCRIPT, fit='Fit'))
