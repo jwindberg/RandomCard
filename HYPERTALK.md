@@ -444,6 +444,12 @@ on several kinds of object; `get`, `put` and `set` read and change them.
 `variableWatcher`, and the web's `httpHeaders`, `httpTimeout`,
 `responseHeaders`, `responseStatus`, `responseTime`.
 
+**Printing text:** `print "…"` sets its text in `printTextFont` (Geneva
+to start), `printTextSize` (10), `printTextStyle` (plain),
+`printTextAlign` (left) and `printTextHeight` (a third more than the
+size, rounded down, unless set), with `printMargins` (left, top, right,
+bottom, 0,0,0,0 to start) added to the page's own.
+
 **Painting:** `brush`, `centered`, `filled`, `grid`, `lineSize`,
 `multiple`, `multiSpace`, `pattern`, `polySides`, `textFont`, `textSize`,
 `textStyle`, `textAlign`, `textHeight` (a third more than the size unless

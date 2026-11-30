@@ -159,6 +159,12 @@ pub fn compare(a: &str, b: &str) -> std::cmp::Ordering {
     }
 }
 
+/// Two names the same but for case, as `is` compares text: "seÄven" names
+/// the field "seäven" (the Swedish HyperCard's own stacks).
+pub fn same_name(a: &str, b: &str) -> bool {
+    a.eq_ignore_ascii_case(b) || (!a.is_ascii() || !b.is_ascii()) && a.to_lowercase() == b.to_lowercase()
+}
+
 /// `is` and `=`: numbers by value, and text exactly but for case. Spaces
 /// and returns count, as in HyperCard 2.4.1: `space is empty`, `space is
 /// return` and `"a " is "a"` are all false there.

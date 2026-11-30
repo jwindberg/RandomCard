@@ -1987,21 +1987,33 @@ impl Parser {
             && let Some((false, name)) = absorb_name(&e)
         {
             self.advance();
-            let stack = self.expr()?;
-            let stack = match absorb_name(&stack) {
-                Some((true, n)) => n,
-                _ => stack,
-            };
             // A quoted name alone stays a name.
             let which = if matches!(e, Expr::Object(ObjSpec::Card(CardSpec::Which(Which::Name(_))))) {
                 Which::Name(Box::new(name))
             } else {
                 Which::Expr(Box::new(name))
             };
+            // `of this stack`: the card is in the stack we're in.
+            if self.is("this") && self.is_at(1, "stack") && self.at_stmt_end_at(2) {
+                self.pos += 2;
+                return Ok(GoDest::Card(CardSpec::Which(which)));
+            }
+            let stack = self.expr()?;
+            let stack = match absorb_name(&stack) {
+                Some((true, n)) => n,
+                _ => stack,
+            };
             return Ok(GoDest::Card(CardSpec::OfStack(
                 Box::new(CardSpec::Which(which)),
                 Box::new(stack),
             )));
+        }
+        // `go card (the short name of me) && "Layer"`: the whole of it is the
+        // card's name, as HyperCard 2.4.1 takes it (OASIS's buttons).
+        if matches!(e, Expr::Binary(BinOp::Concat | BinOp::ConcatSpace, ..))
+            && let Some((stack, name)) = absorb_name(&e)
+        {
+            return Ok(if stack { GoDest::Stack(name) } else { GoDest::Card(CardSpec::Which(Which::Expr(Box::new(name)))) });
         }
         match e {
             // HyperCard 1.x stacks write `go to card "Index" of "Datebook"`.

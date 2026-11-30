@@ -1520,7 +1520,7 @@ end mouseUp"#,
     let actions = [
         ("Print Card", "on mouseUp\n  print card\nend mouseUp"),
         ("Print Stack", "on mouseUp\n  print all cards\nend mouseUp"),
-        ("Print Some Text", "on mouseUp\n  print \"Hello from RandomCard!\" & return & return & \"Printed on\" && the long date & \".\"\nend mouseUp"),
+        ("Print Some Text", "on mouseUp\n  set printTextFont to \"Times\"\n  set printTextSize to 18\n  set printTextAlign to center\n  print \"Hello from RandomCard!\" & return & return & \"Printed on\" && the long date & \".\"\nend mouseUp"),
         ("Find Bill", "on mouseUp\n  visual effect dissolve\n  find \"Bill\"\nend mouseUp"),
         ("Find…", "on mouseUp\n  doMenu \"Find…\"\nend mouseUp"),
         ("Recent", "on mouseUp\n  doMenu \"Recent\"\nend mouseUp"),

@@ -66,8 +66,8 @@ impl Interp {
                     // else without the spaces around it.
                     None => names
                         .iter()
-                        .position(|n| n.eq_ignore_ascii_case(&v))
-                        .or_else(|| names.iter().position(|n| n.eq_ignore_ascii_case(v.trim())))
+                        .position(|n| same_name(n, &v))
+                        .or_else(|| names.iter().position(|n| same_name(n, v.trim())))
                         .map(|i| ids[i]),
                 }
             }
@@ -75,8 +75,8 @@ impl Interp {
                 let v = self.eval(e)?;
                 names
                     .iter()
-                    .position(|n| n.eq_ignore_ascii_case(&v))
-                    .or_else(|| names.iter().position(|n| n.eq_ignore_ascii_case(v.trim())))
+                    .position(|n| same_name(n, &v))
+                    .or_else(|| names.iter().position(|n| same_name(n, v.trim())))
                     .map(|i| ids[i])
             }
         };
@@ -464,6 +464,12 @@ impl Interp {
             "dragspeed" => "0".into(),
             "textarrows" | "blindtyping" | "usermodify" => "true".into(),
             "lockerrordialogs" => bool_str(self.lock_error_dialogs),
+            "printtextfont" => self.text_print.font.clone(),
+            "printtextsize" => self.text_print.size.to_string(),
+            "printtextstyle" => self.text_print.style.clone(),
+            "printtextalign" => self.text_print.align.name().to_string(),
+            "printtextheight" => self.text_print.line_height().to_string(),
+            "printmargins" => self.text_print.margins.map(|m| m.to_string()).join(","),
             "powerkeys" => bool_str(w.power_keys),
             "grid" => bool_str(w.grid),
             "centered" => bool_str(w.centered),
@@ -544,6 +550,27 @@ impl Interp {
             "tracedelay" => self.w().trace_delay = to_int(v)?.clamp(0, 600) as u32,
             "lockrecent" => self.w().lock_recent = to_bool(v)?,
             "lockerrordialogs" => self.lock_error_dialogs = to_bool(v)?,
+            "printtextfont" => self.text_print.font = v.trim().to_string(),
+            "printtextsize" => {
+                // A new size brings its own line height, as in HyperCard.
+                self.text_print.size = to_int(v)?.clamp(1, 127) as u32;
+                self.text_print.height = None;
+            }
+            "printtextheight" => self.text_print.height = Some(to_int(v)?.clamp(1, 512) as u32),
+            "printtextstyle" => self.text_print.style = v.trim().to_string(),
+            "printtextalign" => {
+                let Some(a) = crate::model::TextAlign::parse(v) else {
+                    return err(format!("Expected left, center or right, not \"{v}\""));
+                };
+                self.text_print.align = a;
+            }
+            "printmargins" => {
+                let items: Vec<i32> = v.split(',').map(|n| n.trim().parse::<f64>().map(|f| f.round() as i32)).collect::<Result<_, _>>().map_err(|_| ()).unwrap_or_default();
+                let [l, t, r, b] = items[..] else {
+                    return err(format!("Expected four numbers for printMargins, not \"{v}\""));
+                };
+                self.text_print.margins = [l, t, r, b];
+            }
             "dialingtime" => self.w().dialing_time = to_int(v)?.max(0) as u32,
             "dialingvolume" => self.w().dialing_volume = to_int(v)?.clamp(0, 7) as u32,
             "cursor" | "dragspeed" | "textarrows" | "blindtyping" | "usermodify"

@@ -175,6 +175,8 @@ pub struct Interp {
     /// `lock error dialogs`: the next script error goes to an errorDialog
     /// handler instead of a dialog. It unlocks when the event is over.
     pub(super) lock_error_dialogs: bool,
+    /// How `print "text"` sets its text: the printText properties.
+    pub(super) text_print: crate::print::TextPrint,
     /// Documents printed, newest last.
     pub printed: Vec<std::path::PathBuf>,
     /// Web pages opened with `open url`, newest last.
@@ -225,6 +227,7 @@ impl Interp {
             sent_startup: false,
             destination: None,
             lock_error_dialogs: false,
+            text_print: crate::print::TextPrint::default(),
             printed: Vec::new(),
             opened_urls: Vec::new(),
         }
@@ -1124,9 +1127,11 @@ impl Interp {
                     if !run_body(self)? {
                         break;
                     }
-                    // The body may change the loop variable.
-                    let cur = self.get_var(var).and_then(|v| parse_number(&v)).unwrap_or(i);
-                    i = if *down { cur - 1.0 } else { cur + 1.0 };
+                    // HyperCard 2.4.1 keeps its own count (checked in the
+                    // emulator): a body that changes the variable doesn't
+                    // change the next pass, which sets it again. The Guided
+                    // Tours' quizzes `add 1 to r` inside `repeat with r`.
+                    i = if *down { i - 1.0 } else { i + 1.0 };
                 }
             }
         }

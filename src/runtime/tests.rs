@@ -1574,6 +1574,77 @@ fn printing() {
 }
 
 #[test]
+fn names_ignore_case_beyond_ascii() {
+    // The Swedish HyperCard's "Version 1.2 nyheter" asks for field "seÄven",
+    // named "seäven": names compare as `is` does.
+    let mut s = stack();
+    s.backgrounds[0].parts.push(Part::new_field(60, "seäven", Rect::new(0, 100, 100, 120)));
+    s.cards[1].name = "Översikt".into();
+    let mut i = interp_with(s);
+    assert_eq!(run(&mut i, "put the id of field \"seÄven\""), "60");
+    assert_eq!(run(&mut i, "put there is a field \"SEÄVEN\""), "true");
+    run(&mut i, "go card \"översikt\"");
+    assert_eq!(run(&mut i, "put the number of this card"), "2");
+}
+
+#[test]
+fn repeat_with_keeps_its_own_count() {
+    // HyperCard 2.4.1, checked in the emulator: the body changing the
+    // variable doesn't skip passes, and the variable keeps the change.
+    let mut i = interp_with(stack());
+    let up = "put empty into x\nrepeat with r = 1 to 8\nput r & comma after x\nadd 1 to r\nend repeat\nput r after x\nput x";
+    assert_eq!(run(&mut i, up), "1,2,3,4,5,6,7,8,9");
+    let down = "put empty into x\nrepeat with r = 5 down to 1\nput r & comma after x\nsubtract 2 from r\nend repeat\nput r after x\nput x";
+    assert_eq!(run(&mut i, down), "5,4,3,2,1,-1");
+}
+
+#[test]
+fn go_to_a_card_by_a_joined_name() {
+    // HyperCard 2.4.1 (checked in the emulator) takes all of it as the
+    // card's name: OASIS's buttons go to the "Desktop Layer" card.
+    let mut s = stack();
+    s.cards[2].name = "Desktop Layer".into();
+    let mut i = interp_with(s);
+    run(&mut i, "go card (\"Desktop\") && \"Layer\"");
+    assert_eq!(run(&mut i, "put the number of this card"), "3");
+    run(&mut i, "go card 1\ngo card \"Desk\" & \"top Layer\"");
+    assert_eq!(run(&mut i, "put the number of this card"), "3");
+    run(&mut i, "go card 1\ngo to card \"Desk\" & \"top Layer\" of this stack");
+    assert_eq!(run(&mut i, "put the number of this card"), "3");
+    // A variable alone is still a name or number.
+    run(&mut i, "put 2 into n\ngo card n");
+    assert_eq!(run(&mut i, "put the number of this card"), "2");
+}
+
+#[test]
+fn print_text_properties() {
+    // HyperCard 2.4.1's own values (checked in the emulator); APDAlog sets
+    // printTextFont and printTextSize before printing an order.
+    let mut i = interp_with(stack());
+    let all = "put the printTextFont & \"|\" & the printTextSize & \"|\" & the printTextStyle & \"|\" & \
+               the printTextAlign & \"|\" & the printTextHeight & \"|\" & the printMargins";
+    assert_eq!(run(&mut i, all), "Geneva|10|plain|left|13|0,0,0,0");
+    // A new size brings its own line height.
+    run(&mut i, "set printTextFont to \"Courier\"\nset printTextSize to 12\nset printTextStyle to \"bold,italic\"");
+    assert_eq!(run(&mut i, all), "Courier|12|bold,italic|left|16|0,0,0,0");
+    run(&mut i, "set printTextHeight to 20\nset printTextAlign to center\nset printMargins to 10,20,30,40");
+    assert_eq!(run(&mut i, all), "Courier|12|bold,italic|center|20|10,20,30,40");
+    assert!(run(&mut i, "set printMargins to 5").starts_with("ERROR"));
+    run(&mut i, "print \"An order\" & return & \"for APDA\"");
+    assert!(i.printed.last().unwrap().to_string_lossy().ends_with("text.pdf"));
+    // Wider margins leave less of the page: more lines, more pages.
+    let pages = |how: &crate::print::TextPrint| {
+        let pdf = crate::print::text_pdf_with(&"word ".repeat(4000), how);
+        let text = String::from_utf8_lossy(&pdf).to_string();
+        let at = text.find("/Count ").unwrap() + 7;
+        text[at..].split_whitespace().next().unwrap().parse::<usize>().unwrap()
+    };
+    let plain = crate::print::TextPrint::default();
+    let narrow = crate::print::TextPrint { margins: [150, 150, 150, 150], ..plain.clone() };
+    assert!(pages(&narrow) > pages(&plain));
+}
+
+#[test]
 fn find_and_recent_menus() {
     let mut i = interp_with(stack());
     // Find… readies the message box with the cursor between the quotes.

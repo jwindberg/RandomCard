@@ -61,7 +61,8 @@ impl Interp {
                 }
                 let text = self.eval(e)?;
                 let name = format!("{} text", self.w().stack.name);
-                return self.emit(&name, print::text_pdf(&text));
+                let pdf = print::text_pdf_with(&text, &self.text_print);
+                return self.emit(&name, pdf);
             }
         };
         let alone = ids.len() == 1;

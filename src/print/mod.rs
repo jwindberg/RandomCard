@@ -44,18 +44,55 @@ pub fn cards_pdf(stack: &Stack, cards: &[Id], alone: bool, area: Option<Rect>) -
     doc.finish()
 }
 
-/// A document of plain text (`print "..."`, `print field 1`), wrapped and
-/// paginated.
-pub fn text_pdf(text: &str) -> Vec<u8> {
-    text_pdf_in(text, "Geneva", 10, "plain")
-}
-
 /// A document of plain text in one font, size and style.
 pub fn text_pdf_in(text: &str, font: &str, size: u32, style: &str) -> Vec<u8> {
-    let setting = layout::Setting { font, size, style, align: TextAlign::Left, wrap: true, line_height: None };
-    let lines = layout::layout(text, &[], &setting, PAGE_WIDTH - 2.0 * MARGIN);
+    text_pdf_with(text, &TextPrint { font: font.into(), size, style: style.into(), ..TextPrint::default() })
+}
+
+/// How `print "text"` sets its text: HyperCard's printTextFont,
+/// printTextSize, printTextStyle, printTextAlign, printTextHeight and
+/// printMargins (left, top, right, bottom, added to the page's own).
+#[derive(Clone, Debug)]
+pub struct TextPrint {
+    pub font: String,
+    pub size: u32,
+    pub style: String,
+    pub align: TextAlign,
+    /// Every line this high, or by the size if `None`.
+    pub height: Option<u32>,
+    pub margins: [i32; 4],
+}
+
+impl Default for TextPrint {
+    fn default() -> TextPrint {
+        TextPrint { font: "Geneva".into(), size: 10, style: "plain".into(), align: TextAlign::Left, height: None, margins: [0; 4] }
+    }
+}
+
+impl TextPrint {
+    /// The line height: as set, or the size's own, 4/3 of it rounded down
+    /// (10 gives 13, 12 gives 16), as in HyperCard.
+    pub fn line_height(&self) -> u32 {
+        self.height.unwrap_or(self.size * 4 / 3)
+    }
+}
+
+/// A document of plain text, set as `how` says, wrapped and paginated.
+pub fn text_pdf_with(text: &str, how: &TextPrint) -> Vec<u8> {
+    let [ml, mt, mr, mb] = how.margins.map(|m| m.max(0) as f32);
+    let (left, top) = (MARGIN + ml, MARGIN + mt);
+    let width = (PAGE_WIDTH - 2.0 * MARGIN - ml - mr).max(36.0);
+    let setting = layout::Setting {
+        font: &how.font,
+        size: how.size,
+        style: &how.style,
+        align: how.align,
+        wrap: true,
+        line_height: how.height,
+    };
+    let lines = layout::layout(text, &[], &setting, width);
     let mut doc = Document::new();
-    let page_height = PAGE_HEIGHT - 2.0 * MARGIN;
+    let page_height = (PAGE_HEIGHT - 2.0 * MARGIN - mt - mb).max(36.0);
     let mut start = 0;
     while start < lines.len() || doc.page_count() == 0 {
         let first_top = lines.get(start).map_or(0.0, |l| l.top);
@@ -65,7 +102,7 @@ pub fn text_pdf_in(text: &str, font: &str, size: u32, style: &str) -> Vec<u8> {
             .iter()
             .map(|l| layout::Line { top: l.top - first_top, baseline: l.baseline - first_top, ..l.clone() })
             .collect();
-        let mut c = Canvas { doc: &mut doc, ops: format!("q 1 0 0 -1 {MARGIN} {} cm\n", PAGE_HEIGHT - MARGIN) };
+        let mut c = Canvas { doc: &mut doc, ops: format!("q 1 0 0 -1 {left} {} cm\n", PAGE_HEIGHT - top) };
         c.text_lines(&page);
         c.ops.push_str("Q\n");
         let ops = std::mem::take(&mut c.ops);
@@ -115,7 +152,7 @@ mod tests {
         let one = String::from_utf8_lossy(&cards_pdf(&s, &ids[..1], true, None)).to_string();
         assert!(one.contains("/Count 1"));
         let long = "word ".repeat(5000);
-        let text = String::from_utf8_lossy(&text_pdf(&long)).to_string();
+        let text = String::from_utf8_lossy(&text_pdf_with(&long, &TextPrint::default())).to_string();
         assert!(!text.contains("/Count 1 ") && text.contains("/Count "));
     }
 }
