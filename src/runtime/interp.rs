@@ -960,8 +960,8 @@ impl Interp {
     /// can take it (and the command doesn't run) or pass it on. Returns
     /// whether a handler took it.
     fn intercepted(&mut self, name: &str, cmd: &Cmd, args: &str) -> R<bool> {
-        let me = self.frame().me;
-        self.intercepted_at(me, name, cmd, args)
+        let (me, target) = (self.frame().me, self.frame().target);
+        self.intercepted_from(me, target, name, cmd, args)
     }
 
     /// A built-in command as a message, starting at `start`: the running
@@ -969,6 +969,12 @@ impl Interp {
     /// `send "beep" to button 1`, which HyperCard sends to that object's
     /// message path first and runs itself only if no handler takes it.
     pub(super) fn intercepted_at(&mut self, start: ObjRef, name: &str, cmd: &Cmd, args: &str) -> R<bool> {
+        self.intercepted_from(start, start, name, cmd, args)
+    }
+
+    /// As intercepted_at, keeping `target` as the target: a command in a
+    /// script doesn't change it, as in HyperCard.
+    fn intercepted_from(&mut self, start: ObjRef, target: ObjRef, name: &str, cmd: &Cmd, args: &str) -> R<bool> {
         // doMenu and arrowKey send their own messages.
         if matches!(name, "domenu" | "arrowkey") {
             return Ok(false);
@@ -996,7 +1002,7 @@ impl Interp {
             _ => vec![args.to_string()],
         };
         let path = self.dynamic_path(start);
-        self.send_along(path, start, name, &params)
+        self.send_along(path, target, name, &params)
     }
 
     /// Every handler name defined anywhere in the stack (lowercase).
@@ -1035,8 +1041,16 @@ impl Interp {
         for a in args {
             vals.push(self.eval(a)?);
         }
-        let target = if from_msgbox { self.current_card_ref() } else { self.frame().me };
-        let path = self.dynamic_path(target);
+        // A message a handler sends starts at its own object, but the
+        // target stays the object the first message went to (HyperCard
+        // 2.4.1): a stack handler a button calls can flash `the target`.
+        let (start, target) = if from_msgbox {
+            let card = self.current_card_ref();
+            (card, card)
+        } else {
+            (self.frame().me, self.frame().target)
+        };
+        let path = self.dynamic_path(start);
         if self.send_along(path, target, name, &vals)? {
             return Ok(());
         }

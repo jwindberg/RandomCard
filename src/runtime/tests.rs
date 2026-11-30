@@ -5373,6 +5373,27 @@ fn sent_commands_go_to_the_target_first() {
 }
 
 #[test]
+fn the_target_stays_the_clicked_object() {
+    // HyperCard 2.4.1 (checked in the emulator): a handler that calls
+    // another doesn't change the target, nor does a built-in command a
+    // handler takes. Apple's HC 2.0 training stacks flash `the target`
+    // from a stack handler their buttons call.
+    let mut s = stack();
+    s.script = "on foo\n  global g\n  put \"foo:\" & the short name of the target into g\n  bar\n  flash 1\nend foo\n\n\
+                on bar\n  global g\n  put \" bar:\" & the short name of the target after g\nend bar\n\n\
+                on flash\n  global g\n  put \" flash:\" & the short name of the target after g\nend flash".into();
+    let mut b = Part::new_button(50, "Start", Rect::new(0, 100, 100, 120));
+    b.script = "on mouseUp\n  foo\nend mouseUp".into();
+    s.cards[0].parts.push(b);
+    let mut i = interp_with(s);
+    run(&mut i, "send mouseUp to card button \"Start\"");
+    assert_eq!(run(&mut i, "global g\nput g"), "foo:Start bar:Start flash:Start");
+    // `send` does make the object it's sent to the target.
+    run(&mut i, "send \"bar\" to this stack");
+    assert_eq!(run(&mut i, "global g\nput g"), "foo:Start bar:Start flash:Start bar:Test");
+}
+
+#[test]
 fn new_background_edits_the_background() {
     // As in HyperCard 2.4.1, New Background leaves you editing it, so
     // Readymade Buttons' Help button gets background fields.

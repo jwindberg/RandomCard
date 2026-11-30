@@ -46,12 +46,12 @@ def label(name, r, text, size=12, **extra):
 
 
 def entry(name, r, text=''):
-    """A one-line box the user types in."""
+    """A one-line field the user types in."""
     return field(name, r, text, 12, style='Rectangle', lock=False, dont_wrap=True)
 
 
 def secure(name, r):
-    """A password box: dots on screen, never saved."""
+    """A password field: dots on screen, never saved."""
     return field(name, r, '', 12, style='Rectangle', lock=False, secure_text=True, dont_save=True)
 
 
@@ -197,7 +197,7 @@ end mouseUp
 # ----- The cards' scripts -----
 
 GET_SCRIPT = r'''
--- Fetch the address in the URL box, and show what was sent and what came
+-- Fetch the address in the URL field, and show what was sent and what came
 -- back: the status, how long it took, the headers and the body.
 on mouseUp
   put field "URL" into theURL
@@ -251,7 +251,7 @@ end mouseUp
 '''
 
 POST_SCRIPT = r'''
--- Send the Body box, as it is, to the URL. httpbin.org/post answers with
+-- Send the Body field, as it is, to the URL. httpbin.org/post answers with
 -- everything it got: look for the body under "json".
 on mouseUp
   put field "URL" into theURL
@@ -427,8 +427,8 @@ end mouseUp
 
 
 def saved_box(setting):
-    # A box that saves its setting when you leave it, or press Return.
-    return f'''-- Saved when you leave the box (closeField), or press Return.
+    # A field that saves its setting when you leave it, or press Return.
+    return f'''-- Saved when you leave the field (closeField), or press Return.
 on closeField
   saveIt
 end closeField
@@ -520,7 +520,7 @@ end mouseUp
 
 def oauth_card_script(conn):
     """The card script every OAuth card has, for its own connection: the
-    provider's boxes filled from it and put into it, whether it's signed
+    provider's fields filled from it and put into it, whether it's signed
     in, and who signed in."""
     return r'''
 on openCard
@@ -538,8 +538,8 @@ on showSignedIn
   end if
 end showSignedIn
 
--- Put the boxes into the connection, in memory: empty when it worked,
--- else why not. Every button does this first, so the boxes are all the
+-- Put the fields into the connection, in memory: empty when it worked,
+-- else why not. Every button does this first, so the fields are all the
 -- card needs.
 function setProvider
   set setting "Provider URL" of connection "CONN" to field "Provider URL"
@@ -565,7 +565,7 @@ end whoAmI
 
 
 def oauth_button(conn, body):
-    """A button on an OAuth card: the provider's boxes first, then its own work."""
+    """A button on an OAuth card: the provider's fields first, then its own work."""
     return ('''on mouseUp
   get setProvider()
   if it is not empty then
@@ -667,7 +667,7 @@ end mouseUp
 
 OWN_WAY_SCRIPT = r'''
 -- The connection "httpbin" is of type None: it gives the address and adds
--- nothing. The header in the box is the script's own, sent as it is.
+-- nothing. The header in the field is the script's own, sent as it is.
 -- httpbin's /headers answers with the headers it got.
 on mouseUp
   set the httpHeaders to field "Header"
@@ -691,7 +691,7 @@ on openCard
       "Postman Echo:" && setting "URL" of connection "Postman Echo" into field "Servers"
 end openCard
 
--- The connection requests go to: the one named in the box.
+-- The connection requests go to: the one named in the field.
 function activeConnection
   return field "Active connection"
 end activeConnection
@@ -713,7 +713,7 @@ end mouseUp
 '''
 
 PLAIN_HTTP_SCRIPT = r'''
--- Basic, to the server in the URL box. Over http, the connection only
+-- Basic, to the server in the URL field. Over http, the connection only
 -- signs in to this computer and the local network.
 on mouseUp
   set setting "URL" of connection "Plain http" to field "URL"
@@ -735,7 +735,7 @@ end mouseUp
 
 
 def url_button(url):
-    """A button that puts an address into the URL box and tries it."""
+    """A button that puts an address into the URL field and tries it."""
     return f'on mouseUp\n  put "{url}" into field "URL"\n  send "mouseUp" to button "Try"\nend mouseUp'
 
 
@@ -805,7 +805,7 @@ def build():
 
     # ----- Part 1 -----
     def small(name, r, text):
-        """A small bold label over a box."""
+        """A small bold label over a field."""
         return label(name, r, text, 11, bold=True)
 
     def sent_box(p, top):
@@ -950,7 +950,7 @@ def build():
     p[-1].update(dont_save=True, script=saved_box('Tenant'))
     p.append(label('Tenant Hint', (415, 243, 620, 261), 'Such as acme', 11,
                    text_style='italic'))
-    p.append(label('Saving', (20, 268, 620, 284), 'A box saves when you leave it, or press Return.', 11,
+    p.append(label('Saving', (20, 268, 620, 284), 'A field saves when you leave it, or press Return.', 11,
                    text_style='italic'))
     p.append(button('Try It', (20, 290, 120, 316), TRY_ECHO_SCRIPT))
     p.append(field('Sent', (130, 288, 620, 320), '', 11, dont_save=True))
@@ -1151,9 +1151,9 @@ def build():
     p.append(label('Secrets', (20, 240, 620, 300),
                    'A script can set a secret setting, but reading one back stops the script with an error, '
                    'unless the connection\'s Scripts read secrets is Yes. So a settings card never shows a saved '
-                   'password or key: its box starts empty.', 12, text_style='italic'))
+                   'password or key: its field starts empty.', 12, text_style='italic'))
 
-    # The boxes a request fills (what was sent, what came back) are
+    # The fields a request fills (what was sent, what came back) are
     # unlocked, so their text can be selected and copied: in HyperCard a
     # locked field's clicks go to its script instead.
     for c in cards:
