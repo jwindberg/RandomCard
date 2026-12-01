@@ -33,7 +33,7 @@ arboard = { version = "3.7.0", default-features = false, features = ["image-data
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "bmp"] }
 rand = "0.10.3"
 rfd = "0.17.2"
-rodio = { version = "0.23.0", default-features = false, features = ["playback"] }
+rodio = { version = "0.23.0", default-features = false, features = ["playback", "recording"] }
 serde = { version = "1.0.229", features = ["derive", "rc"] }
 serde_json = { version = "1.0.154", features = ["preserve_order", "arbitrary_precision"] }
 xmrs = "0.15.2"

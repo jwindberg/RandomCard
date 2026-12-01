@@ -343,6 +343,7 @@ stack stays current.
 | open | `open file "Notes.txt"`, `open printing`, `open "Report.pdf"` (in its own program), `open url "https://…"` (in the browser) |
 | palette | `palette "Tools", "330,110"`; `palette "Navigator"` is HyperCard's own, drawn by RandomCard, for stacks that don't have one |
 | play | `play "boing"`, `play "harpsichord" tempo 200 "c4q e g c5h"`, `play stop` |
+| record sound | `record sound "My Voice" for 3 seconds` records from the microphone into a sound the stack keeps, replacing one of that name, for `play "My Voice"`; without `for`, a dialog records until Stop is clicked. If it can't record (no microphone, or no permission), `the result` says why. RandomCard's own: HyperCard 2.4 recorded only from its Audio palette |
 | pop, push | `push this card`, `pop card` |
 | print | `print this card`, `print 5 cards`, `print field "Notes"`, `print "Hello"` |
 | put | `put 3 into x`, `put "!" after field 1`, `put "Undo,-,Cut" into menu "Edit"` |

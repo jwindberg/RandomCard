@@ -237,6 +237,17 @@ impl Interp {
                 };
                 self.watch_pause(Duration::from_secs_f64(secs))
             }
+            Cmd::RecordSound(name, time) => {
+                let name = self.eval(name)?;
+                let time = match time {
+                    Some((n, unit)) => {
+                        let n = self.eval_number(n)?.max(0.0);
+                        Some(Duration::from_secs_f64(if *unit == TimeUnit::Ticks { n / 60.0 } else { n }))
+                    }
+                    None => None,
+                };
+                self.record_sound(&name, time)
+            }
             Cmd::WaitUntil(cond) | Cmd::WaitWhile(cond) => {
                 let until = matches!(c, Cmd::WaitUntil(_));
                 loop {

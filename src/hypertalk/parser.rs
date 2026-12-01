@@ -643,7 +643,9 @@ impl Parser {
             // `sign in connection c`; a stack's own `sign` handler is still a message.
             || w == "sign" && (self.is_at(1, "in") || self.is_at(1, "out")) && self.is_at(2, "connection")
             // `pause movie 1`; a stack's own `pause` handler is still a message.
-            || matches!(w.as_str(), "pause" | "rewind") && self.movie_ref_at(1);
+            || matches!(w.as_str(), "pause" | "rewind") && self.movie_ref_at(1)
+            // `record sound "name"`; a stack's own `record` handler is still a message.
+            || w == "record" && self.is_at(1, "sound");
         // A bare `dial` is a message for a stack's own dial handler (Phone
         // Dialer's asks for the number); HyperCard's needs a number.
         let bare_dial = w == "dial" && self.at_stmt_end_at(1);
@@ -1016,6 +1018,24 @@ impl Parser {
                     new_window |= w == "window";
                 }
                 Cmd::Go(dest, new_window)
+            }
+            "record" if self.is("sound") => {
+                self.advance();
+                let name = self.expr()?;
+                let time = if self.accept("for") {
+                    let n = self.expr()?;
+                    let unit = if self.accept_any(&["seconds", "second", "secs", "sec"]).is_some() {
+                        TimeUnit::Seconds
+                    } else if self.accept_any(&["ticks", "tick"]).is_some() {
+                        TimeUnit::Ticks
+                    } else {
+                        TimeUnit::Seconds
+                    };
+                    Some((n, unit))
+                } else {
+                    None
+                };
+                Cmd::RecordSound(name, time)
             }
             "wait" => {
                 if self.accept("until") {

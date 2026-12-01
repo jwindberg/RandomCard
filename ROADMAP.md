@@ -970,8 +970,8 @@ first three are favorites.
   `open file`, as replacements for the XCMDs stacks used for this.
 - **Resizable cards.** Cards that grow with the window, beyond HyperCard's
   fixed card sizes.
-- **Media.** Recording sound (`record sound`), and playing common audio
-  files. Video is under way (see Movies, including classic QuickTime's
+- **Media.** Playing common audio files. Recording sound is done:
+  `record sound "name" [for n seconds]`, and RecordIt on it. Video is under way (see Movies, including classic QuickTime's
   codecs). Not QuickTime's music tracks or QuickTime VR, which are as
   dead as the Mac they ran on.
 - **More modern controls** (see the design principles). Sliders are done:

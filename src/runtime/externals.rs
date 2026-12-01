@@ -380,6 +380,9 @@ impl Interp {
         if let Some(r) = self.screen_command(name, args) {
             return Some(r);
         }
+        if name == "recordit" {
+            return Some(self.record_it(args));
+        }
         if let Some(r) = self.apple_palette(name, args) {
             return Some(r);
         }

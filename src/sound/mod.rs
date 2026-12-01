@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use crate::model::Sound;
 
+pub mod record;
 pub mod song;
 
 /// HyperCard's default tempo, in quarter notes per minute.

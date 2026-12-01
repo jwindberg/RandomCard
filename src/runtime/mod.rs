@@ -26,6 +26,7 @@ mod home_docs;
 mod rinaldi;
 mod screen_externals;
 mod printing;
+mod recording;
 pub mod settings;
 pub mod undo;
 pub mod world;

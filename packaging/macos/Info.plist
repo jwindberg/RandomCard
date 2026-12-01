@@ -27,6 +27,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Stacks can record sound from your microphone with the record sound command.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Stacks can reach servers on your local network, to fetch data and play movies.</string>
 	<key>NSHumanReadableCopyright</key>

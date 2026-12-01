@@ -181,6 +181,8 @@ pub struct Interp {
     pub printed: Vec<std::path::PathBuf>,
     /// Web pages opened with `open url`, newest last.
     pub opened_urls: Vec<String>,
+    /// Where `record sound` hears from: the microphone, or a test's stand-in.
+    pub recorder: crate::sound::record::Recorder,
 }
 
 impl Interp {
@@ -230,6 +232,7 @@ impl Interp {
             text_print: crate::print::TextPrint::default(),
             printed: Vec::new(),
             opened_urls: Vec::new(),
+            recorder: crate::sound::record::microphone,
         }
     }
 

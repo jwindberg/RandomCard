@@ -356,6 +356,9 @@ pub enum Cmd {
     /// Where to go, and whether `in a new window`.
     Go(GoDest, bool),
     Wait(Expr, TimeUnit),
+    /// `record sound "name" [for n seconds]`: from the microphone into the
+    /// stack's sound; with no time, until the user clicks Stop.
+    RecordSound(Expr, Option<(Expr, TimeUnit)>),
     WaitUntil(Expr),
     WaitWhile(Expr),
     Send { msg: Expr, target: Option<Expr> },

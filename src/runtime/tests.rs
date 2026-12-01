@@ -483,6 +483,11 @@ fn demo_stack_runs() {
     run(&mut i, "put 3 into button \"Volume\"\nsend \"sliderMoved\" to button \"Volume\"");
     assert_eq!(run(&mut i, "put the soundVolume && the style of button \"Volume\" && the max of button \"Volume\""), "3 slider 7");
     assert_eq!(run(&mut i, "put field \"Volume\""), "the soundVolume: 3 of 7");
+    // Record and Play It: three seconds from the microphone, kept as "My Voice".
+    i.recorder = tone;
+    assert_eq!(click(&mut i, "Sound", "Record"), None);
+    assert!(lock(&i.world).stack.find_sound("My Voice").is_some());
+    assert_eq!(click(&mut i, "Sound", "Play It"), None);
     // Movies: the Tour's own movie, opened, played and closed, when the
     // system can play movies.
     run(&mut i, "go to card \"Movies\"");
@@ -1701,6 +1706,62 @@ fn als_colors_its_cards() {
     run(&mut i, "colorizeHC \"erase\"");
     assert!(lock(&i.world).addcolor.temp.is_empty());
     assert!(run(&mut i, "colorizeHC \"colorfill\",\"0,0\",\"red\"").starts_with("ERROR"));
+}
+
+/// A stand-in microphone: stereo at 44,100, a tone, as fast as it's read,
+/// until told to stop or the limit is heard.
+fn tone(stop: &AtomicBool, limit: std::time::Duration, started: &mut dyn FnMut()) -> Result<crate::sound::record::Recording, String> {
+    started();
+    let most = (limit.as_secs_f64() * 44_100.0) as usize;
+    let mut samples = Vec::new();
+    for i in 0..most {
+        if i % 4410 == 0 && stop.load(std::sync::atomic::Ordering::Relaxed) {
+            break;
+        }
+        let v = (i as f32 * 0.06).sin() * 0.5;
+        samples.extend([v, v]);
+    }
+    Ok(crate::sound::record::Recording { samples, channels: 2, rate: 44_100 })
+}
+
+fn no_microphone(_: &AtomicBool, _: std::time::Duration, _: &mut dyn FnMut()) -> Result<crate::sound::record::Recording, String> {
+    Err("Can't record: no microphone".into())
+}
+
+#[test]
+fn recording_sound() {
+    let mut i = interp_with(stack());
+    i.recorder = tone;
+    // For a time: a second of sound, kept in the stack for play.
+    assert_eq!(run(&mut i, "record sound \"Hello\" for 1 second\nput the result"), "");
+    {
+        let w = lock(&i.world);
+        let s = w.stack.find_sound("hello").expect("recorded");
+        assert_eq!((s.rate, s.samples.len()), (22_050.0, 22_050));
+        assert!(s.samples.iter().any(|v| *v != 0));
+        assert!(w.dirty);
+    }
+    // Again under the same name: replaced, not added.
+    let count = lock(&i.world).stack.sounds.len();
+    run(&mut i, "record sound \"HELLO\" for 30 ticks");
+    assert_eq!(lock(&i.world).stack.sounds.len(), count);
+    assert_eq!(lock(&i.world).stack.find_sound("Hello").unwrap().samples.len(), 11_025);
+    // With no time: until Stop is clicked.
+    i.canned_answers.push(DialogReply::Button("Stop".into()));
+    run(&mut i, "record sound \"Until\"");
+    assert!(lock(&i.world).stack.find_sound("Until").is_some());
+    // Polly's RecordIt: a number of seconds, into the stack.
+    run(&mut i, "recordit \"res\",\"temp\",1");
+    assert_eq!(lock(&i.world).stack.find_sound("temp").unwrap().samples.len(), 22_050);
+    // No microphone: the result says so, and the script goes on.
+    i.recorder = no_microphone;
+    assert_eq!(run(&mut i, "record sound \"Nothing\" for 1 second\nput the result"), "Can't record: no microphone");
+    assert!(lock(&i.world).stack.find_sound("Nothing").is_none());
+    // A stack's own `record` handler is still a message.
+    let card = lock(&i.world).card_id;
+    set_script(&i, ObjRef::Card(card), "on record what\n  put \"kept\" && what into msg\nend record");
+    run(&mut i, "record 5");
+    assert_eq!(lock(&i.world).msg, "kept 5");
 }
 
 #[test]

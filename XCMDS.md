@@ -348,7 +348,8 @@ stack colored with its Color Tools calls them.
 | speak | XCMD | 1 stack, called in 1 | Speaks text aloud. | Built in | As `speak`, which HyperTalk has | Planned |
 | Talk | XCMD | 1 stack, called in 1 | Speaks text aloud, with pitch and speed. | Built in | As `speak` | Planned |
 | HyperSND | XCMD | 1 stack, called in 0 | Plays sounds (not called). | Built in | As `play` | Planned |
-| SoundCapToRes | XCMD | 1 stack, called in 1 | Records sound into the stack. | Built in | As recording sound (see Media in the roadmap's Future) | Planned |
+| SoundCapToRes | XCMD | 1 stack, called in 1 | Converted a SoundCap file (an early sound digitizer's format) into a sound in a stack, at a base pitch. | Built in | As importing a sound file into the stack | Planned |
+| RecordIt | XCMD | Polly | `RecordIt "res", name, seconds` recorded from the microphone into a sound in the stack; with `true` for the seconds, until stopped. | Built in | As `record sound` | Done |
 | InitMidi | XCMD | 1 stack, called in 0 | Starts MIDI (not called). | Built in | As MIDI commands, through the system's MIDI support | Planned |
 | ResetMidi | XCMD | 1 stack, called in 0 | Resets MIDI (not called). | Built in | As InitMidi | Planned |
 | RxMidi | XFCN | 1 stack, called in 0 | Receives MIDI data (not called). | Built in | As InitMidi | Planned |

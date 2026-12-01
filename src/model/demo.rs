@@ -1044,7 +1044,7 @@ end showState
     let about = b.label(
         "About",
         Rect::new(20, 42, 492, 76),
-        "Change the notes below and click Play Tune.",
+        "Record keeps three seconds from your microphone as the sound \"My Voice\". Change the notes below and click Play Tune.",
         12,
     );
     b.card_part(c, about);
@@ -1053,11 +1053,14 @@ end showState
         // Notes can go without quotes, as many old stacks wrote them.
         ("Flute", "on mouseUp\n  play \"flute\" e4q g a b a g e4h. r f#4e g a#4q b4h\nend mouseUp"),
         ("Dial", "on mouseUp\n  dial \"555-0187\"\nend mouseUp"),
+        // Recording from the microphone into a sound the stack keeps.
+        ("Record", "on mouseUp\n  record sound \"My Voice\" for 3 seconds\n  if the result is not empty then answer the result\nend mouseUp"),
+        ("Play It", "on mouseUp\n  play \"My Voice\"\nend mouseUp"),
         ("Stop", "on mouseUp\n  play stop\nend mouseUp"),
     ];
     for (i, (name, script)) in sounds.iter().enumerate() {
-        let x = 20 + i as i32 * 94;
-        let p = b.button(name, Rect::new(x, 84, x + 86, 112), script);
+        let x = 20 + i as i32 * 80;
+        let p = b.button(name, Rect::new(x, 84, x + 72, 112), script);
         b.card_part(c, p);
     }
     // The tune and its button go together, apart from the one-shot sounds.
