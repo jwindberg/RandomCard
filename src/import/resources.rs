@@ -258,9 +258,9 @@ pub fn fonts(fork: &[u8], enc: TextEncoding) -> Vec<crate::model::StackFont> {
         names.insert((r.id as i32) >> 7, r.name.clone());
     }
     let mut out: Vec<crate::model::StackFont> = Vec::new();
-    let mut add = |family: &str, size: u32, data: &[u8]| {
+    let mut add = |family: &str, size: u32, data: &[u8], style_extras: Option<[i16; 7]>| {
         if size > 0 && !out.iter().any(|f| f.family.eq_ignore_ascii_case(family) && f.size == size) {
-            out.push(crate::model::StackFont { family: family.to_string(), size, data: data.to_vec() });
+            out.push(crate::model::StackFont { family: family.to_string(), size, data: data.to_vec(), style_extras });
         }
     };
     let strike = |id: i16| res.iter().find(|r| (&r.kind == b"NFNT" || &r.kind == b"FONT") && r.id == id);
@@ -268,6 +268,12 @@ pub fn fonts(fork: &[u8], enc: TextEncoding) -> Vec<crate::model::StackFont> {
         let Some(fam_id) = be16(fond.data, 2) else { continue };
         let name = if fond.name.is_empty() { names.get(&(fam_id as i32)).cloned() } else { Some(fond.name.clone()) };
         let Some(name) = name else { continue };
+        // ffProperty: the width each style adds, which QuickDraw takes
+        // instead of its own (Cannons and Castles' PC80 adds nothing).
+        let mut extras = [0i16; 7];
+        for (i, e) in extras.iter_mut().enumerate() {
+            *e = be16(fond.data, 28 + i * 2).unwrap_or(0) as i16;
+        }
         let count = be16(fond.data, 52).map_or(0, |n| n as i16 as i32 + 1);
         for i in 0..count.max(0) as usize {
             let at = 54 + i * 6;
@@ -275,13 +281,13 @@ pub fn fonts(fork: &[u8], enc: TextEncoding) -> Vec<crate::model::StackFont> {
             if style == 0
                 && let Some(r) = strike(id as i16)
             {
-                add(&name, size as u32, r.data);
+                add(&name, size as u32, r.data, Some(extras));
             }
         }
     }
     for r in res.iter().filter(|r| &r.kind == b"FONT" && (r.id as i32) & 127 != 0) {
         if let Some(name) = names.get(&((r.id as i32) >> 7)) {
-            add(name, ((r.id as i32) & 127) as u32, r.data);
+            add(name, ((r.id as i32) & 127) as u32, r.data, None);
         }
     }
     out
@@ -348,14 +354,17 @@ pub fn decode_dialog(dlog: &[u8], name: &str, ditl: &[u8], enc: TextEncoding) ->
     Some(d)
 }
 
-/// All the palettes in a resource fork: each 'PLTE' with the 'PICT' it names.
+/// All the palettes in a resource fork: each 'PLTE' with its 'PICT'. That's
+/// the picture with the palette's own id, as HyperCard 2.4.1 takes it (Polly's
+/// header names a picture 3298 it doesn't have; HyperCard shows PICT 128,
+/// beside PLTE 128); failing that, the one its header names.
 pub fn palettes(fork: &[u8], enc: TextEncoding) -> BTreeMap<i32, Palette> {
     let res = parse(fork, enc);
+    let pict = |id: i16| res.iter().find(|p| &p.kind == b"PICT" && p.id == id);
     res.iter()
         .filter(|r| &r.kind == b"PLTE")
         .filter_map(|r| {
-            let pict_id = be16(r.data, 8)? as i16;
-            let pict = res.iter().find(|p| &p.kind == b"PICT" && p.id == pict_id)?;
+            let pict = pict(r.id).or_else(|| pict(be16(r.data, 8)? as i16))?;
             Some((r.id as i32, decode_palette(r.data, &r.name, pict.data, enc)?))
         })
         .collect()
@@ -380,7 +389,8 @@ pub fn decode_palette(data: &[u8], name: &str, pict: &[u8], enc: TextEncoding) -
         at += 11 + len;
         at += at % 2;
     }
-    Some(Palette { name: name.to_string(), picture: pict.to_picture(), buttons })
+    // In its colors: HyperCard 2.4.1 shows a color palette's picture as it is.
+    Some(Palette { name: name.to_string(), picture: pict.to_color_picture(), buttons })
 }
 
 const SOUND_CMD: u16 = 80;
@@ -719,8 +729,28 @@ pub mod tests {
         plte.push(0x82);
         plte.extend([0, 10, 0, 28, 0, 12, 0, 36, 0, 0, 3]);
         plte.extend(b"two");
-        let fork = make_fork(&[(b"PLTE", 7, "Tools", plte), (b"PICT", 7, "Tools", pict)]);
+        let fork = make_fork(&[(b"PLTE", 7, "Tools", plte.clone()), (b"PICT", 7, "Tools", pict.clone())]);
         let palettes = palettes(&fork, TextEncoding::MacRoman);
+        // A header naming a picture that isn't there (Polly's): the one with
+        // the palette's own id, as HyperCard shows.
+        let mut wrong = plte;
+        wrong[8..10].copy_from_slice(&3298u16.to_be_bytes());
+        let fork = make_fork(&[(b"PLTE", 7, "Tools", wrong), (b"PICT", 7, "Tools", pict)]);
+        assert_eq!(super::palettes(&fork, TextEncoding::MacRoman)[&7].buttons.len(), 2);
+        // A color picture keeps its colors, as HyperCard showed Polly's pink
+        // palette: a 2×1 picture, red then blue.
+        let mut color = vec![0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0x00, 0x11, 0x02, 0xff, 0x0c, 0x00];
+        color.extend([0; 24]);
+        color.extend([0x00, 0x98, 0x80, 0x02, 0, 0, 0, 0, 0, 1, 0, 2]);
+        color.extend([0; 18]);
+        color.extend([0, 8, 0, 1, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        color.extend([0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0xff, 0xff, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0xff, 0xff]);
+        color.extend([0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 1, 0x00, 0xff]);
+        let mut plte = vec![0, 0, 8, 4, 0xff, 0xff, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        plte.truncate(24);
+        let fork = make_fork(&[(b"PLTE", 9, "Colors", plte), (b"PICT", 9, "Colors", color)]);
+        let p = &super::palettes(&fork, TextEncoding::MacRoman)[&9];
+        assert_eq!((p.picture.get(0, 0), p.picture.get(1, 0)), (Pixel([255, 0, 0, 255]), Pixel([0, 0, 255, 255])));
         let p = &palettes[&7];
         assert_eq!(p.name, "Tools");
         assert_eq!((p.picture.width, p.picture.height), (16, 2));

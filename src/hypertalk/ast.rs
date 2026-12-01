@@ -380,6 +380,8 @@ pub enum Cmd {
     /// `enterKey`, `returnKey`: with the message box ready to type in
     /// (after Find), run it, as pressing the key there would.
     EnterKey,
+    /// `tabKey`: the next unlocked field takes the typing, its text selected.
+    TabKey,
     /// `do script as AppleScript`: a script in another language.
     DoAs(Expr, Expr),
     VisualEffect(Effect),

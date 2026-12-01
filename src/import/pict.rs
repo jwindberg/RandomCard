@@ -27,21 +27,6 @@ impl Pict {
         }
         p
     }
-
-    /// The picture in black and white, as HyperCard's paint layers hold it:
-    /// dark pixels black, the rest white.
-    pub fn to_picture(&self) -> crate::model::Picture {
-        use crate::model::Pixel;
-        let mut p = crate::model::Picture::new(self.width, self.height);
-        for y in 0..self.height {
-            for x in 0..self.width {
-                let [r, g, b, _] = self.rgba[(y * self.width + x) as usize];
-                let luma = 299 * r as u32 + 587 * g as u32 + 114 * b as u32;
-                p.set(x as i32, y as i32, if luma < 128_000 { Pixel::BLACK } else { Pixel::WHITE });
-            }
-        }
-        p
-    }
 }
 
 struct Reader<'a> {

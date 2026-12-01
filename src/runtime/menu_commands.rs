@@ -107,6 +107,18 @@ impl Interp {
     }
 
     pub(super) fn delete_menu(&mut self, r: &MenuRef) -> R<()> {
+        // HyperCard's Tools menu is RandomCard's View ▸ Tools Palette, so
+        // there's no menu by that name: deleting it does nothing, quietly
+        // (Cannons and Castles deletes it as it starts).
+        if let MenuRef::Menu(ChunkIndex::Expr(e)) = r {
+            let name = self.eval(e)?;
+            if name.trim().eq_ignore_ascii_case("Tools") && menus::menu_index(&self.w().menus, &name).is_none() {
+                return Ok(());
+            }
+            let m = self.menu_number(&ChunkIndex::Expr(Box::new(crate::hypertalk::ast::Expr::Lit(name))))?;
+            self.w().menus.remove(m);
+            return Ok(());
+        }
         let (m, i) = self.resolve_menu(r)?;
         let mut w = self.w();
         match i {

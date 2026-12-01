@@ -64,9 +64,16 @@ impl Menu {
     }
 }
 
-/// How menu item names compare: no case, no trailing "…" or "...".
+/// How menu item names compare: no case, no trailing "…" or "...". The
+/// items RandomCard renamed answer to HyperCard's names too, as stacks
+/// wrote them (Polly renames "About HyperCard..." to its own).
 pub fn item_key(name: &str) -> String {
-    name.trim().trim_end_matches('…').trim_end_matches("...").trim().to_ascii_lowercase()
+    let key = name.trim().trim_end_matches('…').trim_end_matches("...").trim().to_ascii_lowercase();
+    match key.as_str() {
+        "about hypercard" => "about randomcard".into(),
+        "quit hypercard" => "quit randomcard".into(),
+        _ => key,
+    }
 }
 
 /// HyperCard 2's menu items that RandomCard has nothing behind yet, never

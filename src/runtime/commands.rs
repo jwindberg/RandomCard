@@ -816,14 +816,13 @@ impl Interp {
                 let (Some(a), Some(mut b)) = (parse_point(&a), parse_point(&b)) else {
                     return err("Expected points after drag from … to …");
                 };
-                let mut w = self.w();
-                // With the Select tool, the drag selects a rectangle.
-                if w.tool == Tool::Select {
-                    let rect = (a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1));
-                    w.painted_from = None;
-                    w.requests.push(UiRequest::SelectPaint(rect));
-                    return Ok(());
+                // With the Select tool, the drag selects a rectangle, or
+                // moves the selection when it starts inside it.
+                if self.w().tool == Tool::Select {
+                    self.w().painted_from = None;
+                    return self.paint_request(UiRequest::DragPaint(a, b));
                 }
+                let mut w = self.w();
                 if let Some(tool) = w.tool.drag_tool() {
                     use crate::paint::{multiple_due, shape_tool, snap_grid};
                     let shape = shape_tool(tool);
@@ -1027,6 +1026,10 @@ impl Interp {
                 Ok(())
             }
             Cmd::NoOp => Ok(()),
+            Cmd::TabKey => {
+                self.tab_key();
+                Ok(())
+            }
             Cmd::Print(what) => self.print(what),
             Cmd::OpenPrinting => {
                 self.print_job.get_or_insert_with(Vec::new);
@@ -1186,7 +1189,9 @@ impl Interp {
             ShowHide::VariableWatcher => self.w().requests.push(UiRequest::VariableWatcher(show)),
             ShowHide::ScrollWindow | ShowHide::Groups => {}
             ShowHide::MenuBar => self.w().menubar_visible = show,
-            ShowHide::TitleBar => {}
+            // Without its title bar, a card window as big as the screen
+            // fills it: HyperCard games' full screen (see the UI).
+            ShowHide::TitleBar => self.w().title_bar_visible = show,
             ShowHide::CardPicture => {
                 let mut w = self.w();
                 let id = w.card_id;
@@ -2208,6 +2213,30 @@ impl Interp {
         Ok(())
     }
 
+    /// The tabKey command, as the Tab key does when no script takes it: the
+    /// next unlocked, visible field (background fields first, then the
+    /// card's) opens for typing with its text selected; from the last, the
+    /// first.
+    fn tab_key(&mut self) {
+        let mut w = self.w();
+        let (card, bg) = (w.card_id, w.bg_id());
+        let fields: Vec<(Layer, Id)> = {
+            let open = |p: &&crate::model::Part| p.kind == PartKind::Field && p.visible && !p.lock_text;
+            let bgs = w.stack.background(bg).map(|b| b.parts.iter().filter(open).map(|p| (Layer::Background, p.id)).collect::<Vec<_>>());
+            let cds = w.stack.card(card).map(|c| c.parts.iter().filter(open).map(|p| (Layer::Card, p.id)).collect::<Vec<_>>());
+            bgs.unwrap_or_default().into_iter().chain(cds.unwrap_or_default()).collect()
+        };
+        if fields.is_empty() {
+            return;
+        }
+        let at = w.focus.and_then(|f| fields.iter().position(|x| *x == f));
+        let (layer, field) = fields[at.map_or(0, |i| (i + 1) % fields.len())];
+        let end = w.stack.field_text(card, layer, field).chars().count();
+        w.tool = Tool::Browse;
+        w.focus = Some((layer, field));
+        w.set_selection(Some(FieldRange { card, layer, field, start: 0, end }));
+    }
+
     /// `select line 3 of button "Size"` chooses a popup's item. False if
     /// `e` isn't a chunk of a button, so it selects text in a field instead.
     fn select_popup_line(&mut self, e: &Expr) -> R<bool> {
@@ -2804,10 +2833,10 @@ impl Interp {
             {
                 Ok(())
             }
-            _ if edit_op(&key).is_some() => self.request(UiRequest::Edit(edit_op(&key).unwrap())),
+            _ if edit_op(&key).is_some() => self.paint_request(UiRequest::Edit(edit_op(&key).unwrap())),
             // The Paint menu's Select, while painting; otherwise the tool.
-            "select" if self.w().tool.is_paint() => self.request(UiRequest::SelectPainted),
-            "pickup" => self.request(UiRequest::Pickup),
+            "select" if self.w().tool.is_paint() => self.paint_request(UiRequest::SelectPainted),
+            "pickup" => self.paint_request(UiRequest::Pickup),
             "revert" => self.request(UiRequest::Revert),
             "browse" | "button" | "field" | "select" | "pencil" | "brush" | "eraser" | "line" | "spray"
             | "spray can" | "rectangle" | "round rect" | "bucket" | "oval" => {
@@ -2817,7 +2846,7 @@ impl Interp {
                 w.focus = None;
                 Ok(())
             }
-            "select all" => self.request(UiRequest::SelectAll),
+            "select all" => self.paint_request(UiRequest::SelectAll),
             // Paint is saved as it's made; Keep marks what Revert goes back to.
             "keep" => {
                 self.w().keep_paint();
@@ -2847,7 +2876,7 @@ impl Interp {
             "brush shape" => self.request(UiRequest::PaintDialog(PaintDialog::BrushShape)),
             "polygon sides" => self.request(UiRequest::PaintDialog(PaintDialog::PolygonSides)),
             _ if crate::paint::PaintOp::parse(&key).is_some() => {
-                self.request(UiRequest::PaintOp(crate::paint::PaintOp::parse(&key).unwrap()))
+                self.paint_request(UiRequest::PaintOp(crate::paint::PaintOp::parse(&key).unwrap()))
             }
             "clear picture" => {
                 let mut w = self.w();
@@ -2988,6 +3017,29 @@ impl Interp {
 
     fn request(&mut self, r: UiRequest) -> R<()> {
         self.w().requests.push(r);
+        Ok(())
+    }
+
+    /// A request about the paint selection, which the window keeps: wait
+    /// for the window to do it, so the script's next line (going to
+    /// another card, choosing another tool) comes after, as in HyperCard.
+    /// Cannons and Castles copies its title, goes to another card, pastes
+    /// it and drags it into place.
+    pub(super) fn paint_request(&mut self, r: UiRequest) -> R<()> {
+        let want = {
+            let mut w = self.w();
+            w.requests.push(r);
+            w.requests_sent += 1;
+            if !w.ui_present {
+                return Ok(());
+            }
+            w.requests_sent
+        };
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while self.w().requests_handled < want && std::time::Instant::now() < end {
+            self.check_abort()?;
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
         Ok(())
     }
 

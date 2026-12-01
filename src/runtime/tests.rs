@@ -435,7 +435,7 @@ fn demo_stack_runs() {
     i.handle_event(Event::MsgBox("send mouseUp to card button \"Reshape\" of card \"Drawing\"".into()));
     let asked = std::mem::take(&mut lock(&i.world).requests);
     assert!(
-        matches!(asked.as_slice(), [UiRequest::SelectPaint((70, 130, 230, 272)), UiRequest::Reshape(crate::paint::Reshape::Rotate)]),
+        matches!(asked.as_slice(), [UiRequest::DragPaint((70, 130), (230, 272)), UiRequest::Reshape(crate::paint::Reshape::Rotate)]),
         "{asked:?}"
     );
     run(&mut i, "choose browse tool");
@@ -832,9 +832,13 @@ fn built_in_commands_are_messages() {
     // A command inside its own handler runs directly instead of recursing.
     set_script(&i, ObjRef::Stack, "on go\n  go to card \"Three\"\nend go");
     assert_eq!(run(&mut i, "go to card 1\nput the short name of this card"), "Three");
-    // choose gets the tool's name and number.
-    set_script(&i, ObjRef::Stack, "on choose toolName, toolNumber\n  put toolName & \",\" & toolNumber into msg\nend choose");
-    assert_eq!(run(&mut i, "choose pencil tool\nput msg && the tool"), "pencil,6 browse tool");
+    // choose gets "tool" and the tool's number, and its params can be sent
+    // on (HyperCard 2.4.1, checked in the emulator; Cannons and Castles).
+    set_script(&i, ObjRef::Stack, "on choose a, b\n  put a & \",\" & b && params() into msg\nend choose");
+    assert_eq!(run(&mut i, "choose pencil tool\nput msg && the tool"), "tool,6 choose tool 6 browse tool");
+    set_script(&i, ObjRef::Stack, "on choose\n  send params() to HyperCard\nend choose");
+    assert_eq!(run(&mut i, "choose bucket tool\nput the tool"), "bucket tool");
+    run(&mut i, "choose browse tool");
     // Any command can be intercepted, including put.
     set_script(&i, ObjRef::Stack, "on beep\n  put \"quiet\" into msg\nend beep");
     assert_eq!(run(&mut i, "beep\nput msg"), "quiet");
@@ -1571,6 +1575,132 @@ fn printing() {
     // The File menu prints too.
     i.handle_event(Event::DoMenu("Print Stack…".into()));
     assert_eq!((i.printed.len(), pages(&i)), (8, 2));
+}
+
+#[test]
+fn full_screen_and_dragging_a_selection() {
+    // hide titleBar is kept for the window, which fills the screen when the
+    // card window is as big as it (Cannons and Castles).
+    let mut i = interp_with(stack());
+    run(&mut i, "hide titleBar");
+    assert!(!lock(&i.world).title_bar_visible);
+    run(&mut i, "show titleBar");
+    assert!(lock(&i.world).title_bar_visible);
+    // A drag with the Select tool goes to the window, which moves the
+    // selection when it starts inside it; with no window, nothing waits.
+    lock(&i.world).requests.clear();
+    i.handle_event(Event::MsgBox("choose select tool\ndrag from 107,29 to 256,171\nchoose browse tool".into()));
+    let asked = std::mem::take(&mut lock(&i.world).requests);
+    assert!(matches!(asked.as_slice(), [UiRequest::DragPaint((107, 29), (256, 171))]), "{asked:?}");
+}
+
+#[test]
+fn cannons_and_castles_externals() {
+    // The externals Cannons and Castles carries, built in.
+    let mut i = interp_with(stack());
+    i.skip_pauses = true;
+    // FullBalloons: Balloon Help is off until a script turns it on.
+    assert_eq!(run(&mut i, "fullBalloons isOn\nput the result"), "false");
+    assert_eq!(run(&mut i, "fullBalloons on\nfullBalloons isOn\nput the result"), "true");
+    run(&mut i, "fullBalloons off");
+    assert!(!lock(&i.world).balloons_on);
+    // A hint balloon at a point on the card, until it's removed.
+    run(&mut i, "fullBalloons showDirect,\"Type your name here.\",\"120,62\"");
+    assert_eq!(
+        lock(&i.world).balloon,
+        Some(crate::runtime::world::Balloon { text: "Type your name here.".into(), at: (120, 62) })
+    );
+    run(&mut i, "fullBalloons remove");
+    assert_eq!(lock(&i.world).balloon, None);
+    // Fade: in to black, out back again.
+    run(&mut i, "fade in,0");
+    assert_eq!(lock(&i.world).screen_fade.level().0, 1.0);
+    run(&mut i, "fade out,0");
+    assert_eq!(lock(&i.world).screen_fade.level().0, 0.0);
+    // Nothing to do today: no screen modes, no resource forks.
+    assert_eq!(run(&mut i, "setMode c,8\nsetFInfo \"x\",\"t=pref\",\"c=c&c2\"\nrInstall \"vers\",\"#1\",\"x\"\nput the result"), "");
+    assert_eq!(run(&mut i, "put resText(\"ID# \",\"ID Code\") is empty"), "true");
+    let folder = run(&mut i, "put systemFolder()");
+    assert!(folder.ends_with(std::path::MAIN_SEPARATOR) || folder.ends_with(':'), "{folder}");
+    // TDWindow: a field's text in a window, to read.
+    run(&mut i, "put \"Cannons and Castles 2.0\" into field \"Name\"\nTDWindow \"field Name\",\"field\",\"20,30,300,200\",\"About\"");
+    {
+        let w = lock(&i.world);
+        let t = w.script_windows.iter().find(|t| t.name == "About").expect("an About window");
+        assert_eq!((t.text.as_str(), t.locked, t.rect), ("Cannons and Castles 2.0", true, Rect::new(20, 30, 300, 200)));
+    }
+    // The menu bar's height, which its About window fits under.
+    assert_eq!(run(&mut i, "put the height of menuBar"), "20");
+}
+
+#[test]
+fn deleting_the_tools_menu_is_quiet() {
+    // HyperCard's Tools menu is View ▸ Tools Palette here: deleting it does
+    // nothing (Cannons and Castles), and other menus still go.
+    let mut i = interp_with(stack());
+    assert_eq!(run(&mut i, "delete menu \"Tools\""), "");
+    run(&mut i, "delete menu \"Go\"");
+    assert_eq!(run(&mut i, "put there is a menu \"Go\""), "false");
+    assert!(run(&mut i, "delete menu \"Gadgets\"").starts_with("ERROR"));
+    // A Tools menu a stack made is deleted as any other.
+    run(&mut i, "create menu \"Tools\"\ndelete menu \"Tools\"");
+    assert_eq!(run(&mut i, "put there is a menu \"Tools\""), "false");
+}
+
+#[test]
+fn the_tab_key_command_moves_to_the_next_field() {
+    // Cannons and Castles: Return in the angle field runs `tabKey`, and the
+    // stack's own tabKey handler sends it on to HyperCard, which moves to
+    // the next unlocked field, its text selected. Locked fields are skipped.
+    let mut s = stack();
+    let mut locked = Part::new_field(30, "Last", Rect::new(0, 50, 100, 70));
+    locked.lock_text = true;
+    s.cards[0].parts.push(Part::new_field(31, "Angle", Rect::new(0, 100, 100, 120)));
+    s.cards[0].parts.push(locked);
+    s.cards[0].parts.push(Part::new_field(32, "Velocity", Rect::new(0, 130, 100, 150)));
+    s.script = "on tabKey\nsend tabKey to HyperCard\nend tabKey".into();
+    s.cards[0].parts[1].script = "on returnInField\ntabKey\nend returnInField".into();
+    let mut i = interp_with(s);
+    run(&mut i, "put 120 into card field \"Velocity\"");
+    run(&mut i, "select text of card field \"Angle\"");
+    run(&mut i, "send returnInField to card field \"Angle\"");
+    assert_eq!(lock(&i.world).focus, Some((Layer::Card, 32)));
+    assert_eq!(run(&mut i, "put the selectedText"), "120");
+    // From the last field, back around to the first: the background's.
+    run(&mut i, "tabKey");
+    assert_eq!(lock(&i.world).focus, Some((Layer::Background, 10)));
+}
+
+#[test]
+fn desk_cover_covers_the_screen() {
+    // Squirt and Prisim's games: `deskCover on, black` as they open, and
+    // `deskCover off` as they close. The UI fills the screen while it's on.
+    let mut i = interp_with(stack());
+    run(&mut i, "hide titleBar\ndeskcover on, black");
+    assert_eq!(lock(&i.world).desk_cover, Some((0, 0, 0)));
+    assert_eq!(run(&mut i, "put the result"), "");
+    run(&mut i, "deskCover on,white");
+    assert_eq!(lock(&i.world).desk_cover, Some((255, 255, 255)));
+    run(&mut i, "deskcover off");
+    assert_eq!(lock(&i.world).desk_cover, None);
+}
+
+#[test]
+fn als_colors_its_cards() {
+    // Advanced Lawnmower Sim: on a deep enough screen, ColorizeHC fills
+    // rectangles of the card with color, and erases them as it leaves.
+    let mut i = interp_with(stack());
+    assert_eq!(run(&mut i, "put maxDepth() > 5"), "true");
+    run(&mut i, "colorizeHC \"colorfill\",\"0,0,512,342\",\"1,65535,15635\"");
+    {
+        let w = lock(&i.world);
+        assert_eq!(w.addcolor.temp.len(), 1);
+        let crate::model::color::ColorTarget::Rect { rect, color, .. } = &w.addcolor.temp[0].2.target else { panic!("not a rect") };
+        assert_eq!((*rect, *color), (Rect::new(0, 0, 512, 342), [0, 255, 61]));
+    }
+    run(&mut i, "colorizeHC \"erase\"");
+    assert!(lock(&i.world).addcolor.temp.is_empty());
+    assert!(run(&mut i, "colorizeHC \"colorfill\",\"0,0\",\"red\"").starts_with("ERROR"));
 }
 
 #[test]
@@ -2626,6 +2756,12 @@ fn pop_up_menus_for_scripts() {
     assert_eq!(run(&mut i, "put PopMenu(10, 20, 0, \"Undo,(-,Cut,Copy\")"), "true,3,1");
     i.canned_answers.push(DialogReply::Text(None));
     assert_eq!(run(&mut i, "put PopMenu(10, 20, 0, \"Undo,Cut\") is empty"), "true");
+    // HPopUpMenu answers the item's text, the menu and its number (dividers
+    // count), as HyperLunacy's colour schemes read them; or empty.
+    i.canned_answers.push(DialogReply::Text(Some("3".into())));
+    assert_eq!(run(&mut i, "put HPopUpMenu(\"Bondi,-,Graphite\", -1, 40, 200)"), "Graphite,1,3");
+    i.canned_answers.push(DialogReply::Text(None));
+    assert_eq!(run(&mut i, "put HPopUpMenu(\"Bondi,Graphite\", 1, 40, 200) is empty"), "true");
     // With no one to choose (no UI), nothing is chosen.
     assert_eq!(run(&mut i, "put PopUpMenu(\"A,B\")"), "0");
     assert_eq!(run(&mut i, "put FilePath(\"TEXT\", \"Which file?\") is empty"), "true");
@@ -2675,6 +2811,12 @@ fn apple_menu() {
     assert_eq!(lock(&i.world).msg, "about this stack");
     run(&mut i, "reset menuBar");
     assert_eq!(run(&mut i, "put menuItem 1 of menu \"Apple\""), "About RandomCard…");
+    // HyperCard's names for the items RandomCard renamed still find them,
+    // as Polly renames its About item.
+    run(&mut i, "put \"About Polly...\" into menuitem \"About Hypercard...\" of menu 1");
+    assert_eq!(run(&mut i, "put menuItem 1 of menu \"Apple\""), "About Polly...");
+    assert_eq!(run(&mut i, "put there is a menuItem \"Quit HyperCard\" of menu \"File\""), "true");
+    run(&mut i, "reset menuBar");
     // About RandomCard says which version.
     i.canned_answers.push(DialogReply::Button("OK".into()));
     run(&mut i, "doMenu \"About HyperCard…\"");

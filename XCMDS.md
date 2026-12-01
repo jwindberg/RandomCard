@@ -107,7 +107,7 @@ they never call.
 | defaultFolder | XCMD | 2 stacks, called in 2 | Sets the folder file dialogs open in. | Built in | src/runtime/files.rs: the folder every file dialog opens in from then on; a file means its folder | Done |
 | DiskSpaceAvail | XFCN | 3 stacks, called in 3 | Free space on a disk. | Built in | As `the diskSpace` of a volume | Planned |
 | VolumeList | XFCN | 2 stacks, called in 2 | Lists the mounted disks. | Built in | As a list of mounted volumes | Planned |
-| SystemFolder | XFCN | 2 stacks, called in 2 | The path of the System Folder. | Built in | As the folder for application data on each system | Planned |
+| SystemFolder | XFCN | 3 stacks, called in 3 | The path of the System Folder (Dartmouth XCMDs; Cannons and Castles). | Built in | The folder for settings, as GetSysFolder answers | Done |
 | SysPrefs | XFCN | 22 stacks, called in 22 | Finds or creates a file in the Preferences folder, and returns its path. | Built in | With RandomCard's settings folder (`~/.config/randomcard`) | Done |
 | CompressFiles | XCMD | 2 stacks, called in 2 | Compresses files into an AppleLink package. | Built in | As commands for zip archives; AppleLink's own format isn't documented | Planned |
 | UncompressFiles | XCMD | 2 stacks, called in 2 | Expands an AppleLink package. | Built in | As CompressFiles | Planned |
@@ -163,7 +163,7 @@ they never call.
 | FilePath | XFCN | Rinaldi collection | An Open dialog, answering the file's path. | Built in | As FileName | Done |
 | MacType | XFCN | Rinaldi collection | The computer, system version, processor, FPU, color and keyboard. | Built in | src/runtime/rinaldi.rs; the computer is the system's name | Done |
 | PopUpMenu1 | XFCN | 1 stack, called in 1 | A popup menu (another version). | Built in | As PopUpMenu | Planned |
-| HPopUpMenu | XFCN | 2 stacks, called in 2 | A popup menu (by Guy de Picciotto). | Built in | As PopUpMenu | Planned |
+| HPopUpMenu | XFCN | 2 stacks, called in 2 | A popup menu (by Guy de Picciotto): (items, checked item, top, left), answering "item text,menu,item number". | Built in | With PopUpMenu's menu, at the point on the card | Done |
 | BigPop | XFCN | 20 stacks, called in 7 | A popup menu for long lists: `BigPop <menu list>[,<top>,<left>]`. | Built in | As PopUpMenu | Planned |
 | fixDumbPop | XFCN | 1 stack, called in 1 | A popup menu (a variant). | Built in | As PopUpMenu | Planned |
 | KRSPopUp | XFCN | 2 stacks, called in 1 | A popup menu (HyperKRS). | Built in | As PopUpMenu | Planned |
@@ -235,6 +235,11 @@ they never call.
 | upper | XFCN | 2 stacks, called in 2 | Text in upper case. | Built in | As a text function | Done |
 | lower | XFCN | 1 stack, called in 1 | Text in lower case. | Built in | As a text function | Done |
 | GetDblTime | XFCN | 1 stack, called in 1 | The double-click time, in ticks (WristMac). | Built in | RandomCard's own, 18 ticks (0.3 seconds) | Done |
+| FullBalloons | XCMD | 1 stack (Cannons and Castles) | Rinaldi's: Balloon Help on and off (`isOn`, `on`, `off`), and a hint balloon of the script's own (`showDirect, text [, point]`, `remove`). | Built in | Balloon Help is off unless a script turns it on; showDirect draws a balloon with its tip at the point on the card (or the pointer), until `remove` or the pointer leaves the part | Done |
+| Fade | XCMD | 1 stack (Cannons and Castles) | Giles Kuntz's Fading: `fade in, n` darkens the screen to black, `fade out, n` brings it back, n slower. | Built in | Over RandomCard's window, in n tenths of a second, the script waiting for it | Done |
+| SetMode | XCMD | 1 stack (Cannons and Castles) | Rinaldi's: switched the screen to so many colors or grays. | Stub | Today's screens show millions of colors, always: it changes nothing (GetMode tells the truth) | Done |
+| TDWindow | XCMD | 1 stack (Cannons and Castles) | Dartmouth XCMDs: a field's text (or text) in a window of its own, to read. | Built in | As a locked text window, TEXWindow's kind | Done |
+| SetFInfo, TextRes, ResText, RInstall | XCMD, XFCN | 1 stack (Cannons and Castles) | A file's Mac type and creator, and text and resources in its resource fork. | Stub | Files today have neither: setting does nothing, ResText answers empty | Done |
 | initialCaps | XFCN | 1 stack, called in 0 | Text with each word capitalized (not called). | Built in | As a text function | Planned |
 | FindString | XFCN | 1 stack, called in 1 | Finds an item in a list. | Built in | As `itemOffset`-style functions | Planned |
 | LastOffset | XFCN | 1 stack, called in 0 | The last place one text occurs in another (not called). | Built in | As a text function | Planned |
@@ -370,7 +375,9 @@ to the built-ins; the others are local test copies, updated by
 | StrWidth | XFCN | Blah Blob | The width of text in pixels (Frédéric Rinaldi). | Built in | As `textWidth` | Done |
 | Inkey | XFCN | Carrot Patch | The key held down, as a Mac character code. | Built in | As `the keysDown`, by name | Done |
 | MenuHandler | XCMD | Prisim games | Deleted or hid menus. | Built in | As `delete menu` | Done |
-| DeskCover | XCMD | Prisim games | Blacked out the Finder's desktop behind the card. | Not needed | The card window is all there is | Done |
+| maxDepth | XFCN | ALS (Advanced Lawnmower Sim) | The deepest screen's bits a pixel: 1 for black and white, 8 for 256 colors, up to 32. | Built in | 32: today's screens show millions | Done |
+| ColorizeHC | XCMD | ALS (Advanced Lawnmower Sim) | `colorizeHC "colorfill", rect, "r,g,b"` colored a rectangle of the card; `colorizeHC "erase"` took the colors away. | Built in | As AddColor's colorRect, in front of the card's other colors, until `erase` | Done |
+| DeskCover | XCMD | Prisim games, Squirt | `deskCover on, black` covered the Finder's desktop and other windows behind the card window; `deskCover off` took it away. | Built in | The window fills the screen, the card centered on black (or white or gray), until `deskCover off` | Done |
 | QuitTheFinder, Shutdown | XCMD | Blah Blob | Quit the Finder, shut the Mac down (for kiosks). | Not needed | Taken out of Blah Blob's stack | Done |
 | Movie | XCMD | Lost and Found | Played QuickTime movies, here the theme songs as QuickTime music tracks. | Built in | As `Movie` with HyperCard 2.4's movie syntax, in today's formats (MOV, MP4, M4V, MPEG); not classic QuickTime codecs or music tracks, so Lost and Found's theme songs stay silent | Done (macOS and Linux) |
 | InitializeProg | XFCN | Carrot Patch | Its shareware registration (Kagi). | Not needed | Off in our local copy; the service is long gone | Done |

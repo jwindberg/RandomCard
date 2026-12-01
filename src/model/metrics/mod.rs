@@ -71,28 +71,9 @@ fn extra_width(fraction: i16, size: u32) -> i32 {
     if v - v.floor() == 0.5 { v.floor() as i32 } else { v.round() as i32 }
 }
 
-pub fn metrics(font: &str, size: u32, style: &str) -> Metrics {
-    // A font the stack carries comes first.
-    if let Some(b) = super::bitmap_font::font(font, size) {
-        let scale = size.max(1) as f32 / b.size.max(1) as f32;
-        let scaled = |v: u32| (v as f32 * scale).round() as u32;
-        let extra = i32::from(styles::has_style(style, "bold"));
-        return Metrics {
-            base: base_font("Geneva", size.clamp(1, 255)),
-            scale,
-            extra,
-            size,
-            ascent: scaled(b.ascent),
-            descent: scaled(b.descent),
-            leading: scaled(b.leading),
-            bitmap: Some(b),
-        };
-    }
-    let family = family_of(font);
-    let size = size.clamp(1, 255);
-    let base = base_font(family, size);
-    let scale = size as f32 / base.size as f32;
-    let fractions = data::STYLES.iter().find(|s| s.family == family).map(|s| s.extra);
+/// The pixels a style adds to each character: the family's table, or
+/// QuickDraw's defaults (bold, outline and extend 1, condense -1).
+fn style_extra(style: &str, size: u32, fractions: Option<[i16; 7]>) -> i32 {
     let has = |s| styles::has_style(style, s);
     // Bold, italic, underline, outline, shadow, condense, extend.
     let extra_for = |i: usize, default: i32| fractions.map_or(default, |f| extra_width(f[i], size));
@@ -112,6 +93,33 @@ pub fn metrics(font: &str, size: u32, style: &str) -> Metrics {
     if has("extend") {
         extra += extra_for(6, 1);
     }
+    extra
+}
+
+pub fn metrics(font: &str, size: u32, style: &str) -> Metrics {
+    // A font the stack carries comes first.
+    if let Some(b) = super::bitmap_font::font(font, size) {
+        let scale = size.max(1) as f32 / b.size.max(1) as f32;
+        let scaled = |v: u32| (v as f32 * scale).round() as u32;
+        // The family's own table, if its 'FOND' came with it.
+        let extra = style_extra(style, size, b.style_extras);
+        return Metrics {
+            base: base_font("Geneva", size.clamp(1, 255)),
+            scale,
+            extra,
+            size,
+            ascent: scaled(b.ascent),
+            descent: scaled(b.descent),
+            leading: scaled(b.leading),
+            bitmap: Some(b),
+        };
+    }
+    let family = family_of(font);
+    let size = size.clamp(1, 255);
+    let base = base_font(family, size);
+    let scale = size as f32 / base.size as f32;
+    let fractions = data::STYLES.iter().find(|s| s.family == family).map(|s| s.extra);
+    let extra = style_extra(style, size, fractions);
     let scaled = |v: u8| (v as f32 * scale).round() as u32;
     Metrics {
         base,
@@ -126,6 +134,11 @@ pub fn metrics(font: &str, size: u32, style: &str) -> Metrics {
 }
 
 impl Metrics {
+    /// The pixels the style adds to each character.
+    pub fn style_extra(&self) -> i32 {
+        self.extra
+    }
+
     /// The height of a line in this font.
     pub fn line_height(&self) -> u32 {
         self.ascent + self.descent + self.leading

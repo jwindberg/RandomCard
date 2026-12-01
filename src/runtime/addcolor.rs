@@ -54,7 +54,7 @@ fn type_number(t: &ColorTarget) -> u8 {
 const TYPE_NAMES: [&str; 5] = ["buttonType", "fieldType", "rectType", "pictType", "pictFileType"];
 
 /// A color as AddColor writes it, 0 to 65535 a channel.
-fn parse_color16(s: &str) -> Option<Rgb> {
+pub(super) fn parse_color16(s: &str) -> Option<Rgb> {
     let n: Vec<f64> = s.split(',').map(|v| v.trim().parse::<f64>()).collect::<Result<_, _>>().ok()?;
     let [r, g, b] = n.as_slice() else { return None };
     let c = |v: f64| (v.clamp(0.0, 65535.0) / 257.0).round() as u8;
@@ -65,7 +65,7 @@ fn color16_text([r, g, b]: Rgb) -> String {
     format!("{},{},{}", r as u32 * 257, g as u32 * 257, b as u32 * 257)
 }
 
-fn parse_rect(s: &str) -> Option<Rect> {
+pub(super) fn parse_rect(s: &str) -> Option<Rect> {
     let n: Vec<i32> = s.split(',').map(|v| v.trim().parse::<f64>().map(|f| f.round() as i32)).collect::<Result<_, _>>().ok()?;
     match n.as_slice() {
         [l, t, r, b] => Some(Rect::new(*l, *t, *r, *b)),

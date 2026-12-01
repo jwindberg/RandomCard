@@ -24,6 +24,7 @@ mod objects;
 pub mod paths;
 mod home_docs;
 mod rinaldi;
+mod screen_externals;
 mod printing;
 pub mod settings;
 pub mod undo;
@@ -77,6 +78,13 @@ pub fn start(stack: Stack, open: Option<std::path::PathBuf>, user_level: u8, hom
             interp.audio = crate::sound::Player::new();
             // Home's startUp ran getHomeInfo, filling its globals.
             interp.home_info();
+            // A stack's opening scripts often size things to the screen
+            // (Cannons and Castles fills it): wait, a moment at most, for
+            // the window to measure it.
+            let end = std::time::Instant::now() + std::time::Duration::from_secs(2);
+            while !interp.world.lock().map(|w| w.screen_measured).unwrap_or(true) && std::time::Instant::now() < end {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
             interp.run(event_rx)
         })
         .expect("can't start script thread");

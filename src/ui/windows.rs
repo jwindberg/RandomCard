@@ -1267,8 +1267,10 @@ impl App {
         if fresh {
             let normal = super::render::picture_image(&palette.picture);
             let mut inverted = normal.clone();
+            // A pressed button shows its colors reversed, black for white.
             for px in &mut inverted.pixels {
-                *px = if *px == Color32::BLACK { Color32::WHITE } else { Color32::BLACK };
+                let [r, g, b, a] = px.to_srgba_unmultiplied();
+                *px = Color32::from_rgba_unmultiplied(255 - r, 255 - g, 255 - b, a);
             }
             let opts = egui::TextureOptions::NEAREST;
             let n = ctx.load_texture(format!("palette-{}", t.name), normal, opts);

@@ -1584,7 +1584,8 @@ impl Parser {
                 Cmd::ResetMenuBar
             }
             "enterkey" | "returnkey" => Cmd::EnterKey,
-            "tabkey" | "enterinfield" | "returninfield" => Cmd::NoOp,
+            "tabkey" => Cmd::TabKey,
+            "enterinfield" | "returninfield" => Cmd::NoOp,
             "print" => Cmd::Print(self.print_what()?),
             "debug" if self.is("checkpoint") => {
                 self.advance();

@@ -699,11 +699,17 @@ pub struct StackFont {
     pub size: u32,
     #[serde(with = "bytes64")]
     pub data: Vec<u8>,
+    /// The family's own style widths, from its 'FOND' (see
+    /// `BitmapFont::style_extras`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style_extras: Option<[i16; 7]>,
 }
 
 impl StackFont {
     pub fn parse(&self) -> Option<bitmap_font::BitmapFont> {
-        bitmap_font::BitmapFont::parse(&self.family, self.size, &self.data)
+        let mut f = bitmap_font::BitmapFont::parse(&self.family, self.size, &self.data)?;
+        f.style_extras = self.style_extras;
+        Some(f)
     }
 }
 

@@ -75,6 +75,9 @@ impl Interp {
         if let Some(v) = self.rinaldi_function(name, args) {
             return Some(v);
         }
+        if let Some(v) = self.screen_function(name, args) {
+            return Some(v);
+        }
         // Power Tools' Resources XFCN: the stack's resources, listed.
         if name == "resources" {
             return Some(self.resources_function(args));
@@ -147,6 +150,19 @@ impl Interp {
                 };
                 match self.menu_choice(menu_items(&arg(0)), at, to_int(&arg(1)).unwrap_or(0)) {
                     Ok(n) => n.unwrap_or(0).to_string(),
+                    Err(e) => return Some(Err(e)),
+                }
+            }
+            // HPopUpMenu(items, checked item, top, left), Guy de Picciotto's:
+            // a pop-up menu at a point on the card, answering the chosen
+            // item's text and number as items 1 and 3 (HyperLunacy reads
+            // those; item 2 is the menu, here always 1), or empty.
+            "hpopupmenu" => {
+                let items = menu_items(&arg(0));
+                let at = self.menu_point(args.get(3), args.get(2));
+                match self.menu_choice(items.clone(), at, to_int(&arg(1)).unwrap_or(0)) {
+                    Ok(Some(n)) => format!("{},1,{n}", items.get(n as usize - 1).cloned().unwrap_or_default()),
+                    Ok(None) => String::new(),
                     Err(e) => return Some(Err(e)),
                 }
             }
@@ -359,6 +375,9 @@ impl Interp {
             return Some(r);
         }
         if let Some(r) = self.rinaldi_command(name, args) {
+            return Some(r);
+        }
+        if let Some(r) = self.screen_command(name, args) {
             return Some(r);
         }
         if let Some(r) = self.apple_palette(name, args) {

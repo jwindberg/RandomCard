@@ -419,8 +419,11 @@ fn matched_size(ctx: &egui::Context, font: &str, size: u32, id: &FontId) -> f32 
 /// wrapped line, so the extra room can't indent one.)
 fn append_spaced(ctx: &egui::Context, job: &mut LayoutJob, text: &str, m: &metrics::Metrics, fmt: TextFormat) {
     super::system_fonts::note_text(text);
-    // A stack's own bitmap font is drawn with HyperCard's widths already.
+    // A stack's own bitmap font is drawn with HyperCard's widths already,
+    // plus what its style adds to each character (bold, outline, condense).
     if m.bitmap.is_some() {
+        let mut fmt = fmt;
+        fmt.extra_letter_spacing = m.style_extra() as f32;
         job.append(text, 0.0, fmt);
         return;
     }
@@ -557,7 +560,7 @@ pub fn draw_scene(painter: &Painter, tex: &Textures, scene: &Scene, origin: Pos2
 
 /// A part whose white shows AddColor's colors: the color map, under it.
 fn fill_from_map(painter: &Painter, tex: &Textures, scene: &Scene, pv: &PartView, origin: Pos2) {
-    if !pv.fill_map || pv.part.style == PartStyle::Transparent {
+    if !pv.fill_map || matches!(pv.part.style, PartStyle::Transparent | PartStyle::Oval) {
         return;
     }
     let Some(t) = tex.color_maps.get(&scene.color_key) else { return };
@@ -602,14 +605,39 @@ pub fn draw_over(painter: &Painter, tex: &Textures, scene: &Scene, i: usize, ori
 /// hilited transparent button with no icon reverses black and white in its
 /// rectangle, so stacks laid one over text to show it white on black.
 fn can_invert(p: &Part) -> bool {
-    p.visible && p.kind == PartKind::Button && p.style == PartStyle::Transparent && p.icon == 0
+    p.visible && p.kind == PartKind::Button && matches!(p.style, PartStyle::Transparent | PartStyle::Oval) && p.icon == 0
 }
 
-/// Draw what's under part `i` again, inside its rectangle, with black and
-/// white reversed: the pictures and the parts below it, but not those above.
+/// Draw what's under part `i` again, with black and white reversed: inside
+/// its rectangle, or for an oval button inside the oval (a row of pixels at
+/// a time, each as wide as the oval there).
 fn invert_under(painter: &Painter, tex: &Textures, scene: &Scene, i: usize, origin: Pos2, live: bool) {
     let rect = part_rect(&scene.parts[i].part, origin);
-    let painter = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
+    if scene.parts[i].part.style != PartStyle::Oval {
+        invert_under_in(painter, tex, scene, i, origin, live, rect);
+        return;
+    }
+    for band in oval_rows(rect) {
+        invert_under_in(painter, tex, scene, i, origin, live, band);
+    }
+}
+
+/// An oval as rows of whole pixels, each as wide as the oval there.
+fn oval_rows(rect: Rect) -> Vec<Rect> {
+    let (c, r) = (rect.center(), rect.size() / 2.0);
+    (0..rect.height().round() as i32)
+        .filter_map(|row| {
+            let y = rect.top() + row as f32;
+            let dy = (y + 0.5 - c.y) / r.y.max(0.5);
+            let half = (r.x * (1.0 - dy * dy).max(0.0).sqrt()).round();
+            (half > 0.0).then(|| Rect::from_min_max(Pos2::new(c.x - half, y), Pos2::new(c.x + half, y + 1.0)))
+        })
+        .collect()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn invert_under_in(painter: &Painter, tex: &Textures, scene: &Scene, i: usize, origin: Pos2, live: bool, clip: Rect) {
+    let painter = painter.with_clip_rect(clip.intersect(painter.clip_rect()));
     let card_rect = Rect::from_min_size(origin, Vec2::new(scene.width as f32, scene.height as f32));
     let layer = painter.layer_id();
     let start = painter.ctx().graphics_mut(|g| g.entry(layer).next_idx().0);
@@ -813,8 +841,10 @@ fn draw_button(painter: &Painter, tex: &Textures, pv: &PartView, rect: Rect, pre
     let fg = if p.enabled { fg } else { GRAY };
     let stroke = Stroke::new(1.0, frame_color(p));
     match p.style {
-        // A hilited one reverses what's under it (see `invert_under`).
-        PartStyle::Transparent => {}
+        // A hilited one reverses what's under it (see `invert_under`); an
+        // oval one, as HyperCard's, only inside its oval, and otherwise
+        // shows nothing, no frame.
+        PartStyle::Transparent | PartStyle::Oval => {}
         PartStyle::Opaque => {
             painter.rect_filled(rect, 0.0, bg);
         }
@@ -849,11 +879,6 @@ fn draw_button(painter: &Painter, tex: &Textures, pv: &PartView, rect: Rect, pre
             let inner = rect.shrink(4.0);
             painter.rect_filled(inner, 6.0, bg);
             painter.rect_stroke(inner, 6.0, stroke, StrokeKind::Inside);
-        }
-        PartStyle::Oval => {
-            let c = rect.center();
-            let radius = rect.size() / 2.0;
-            painter.add(egui::epaint::EllipseShape { center: c, radius, fill: bg, stroke, angle: 0.0 });
         }
         PartStyle::CheckBox | PartStyle::Radio | PartStyle::Scrolling => {}
     }
@@ -1079,8 +1104,11 @@ pub fn field_job(
             Pass::Shown if edged => if lit { BLACK } else { WHITE },
             Pass::Shown => ink,
             Pass::Bold if styles::has_style(style, "bold") => ink,
+            // Bold outline letters are thickened white, inside their edges.
+            Pass::BoldShown if styles::has_style(style, "bold") => if edged && !lit { WHITE } else if edged { BLACK } else { ink },
             Pass::Edge if edged => ink,
-            Pass::Bold | Pass::Edge => Color32::TRANSPARENT,
+            Pass::BoldEdge if edged && styles::has_style(style, "bold") => ink,
+            Pass::Bold | Pass::BoldShown | Pass::Edge | Pass::BoldEdge => Color32::TRANSPARENT,
         };
         let (font, size) = (run.font.as_deref().unwrap_or(&p.text_font), run.size.unwrap_or(p.text_size));
         let mut fmt = format_for(font, size, style, color);
@@ -1117,8 +1145,12 @@ pub enum Pass {
     Shown,
     /// Only the bold runs, drawn again a little to the right.
     Bold,
+    /// The bold runs as shown on the card: outline and shadow ones white.
+    BoldShown,
     /// Only the outline and shadow runs, drawn around their letters.
     Edge,
+    /// Only the bold outline and shadow runs: edges around the thickening.
+    BoldEdge,
 }
 
 /// Whether any of a field's text has a style.
@@ -1140,20 +1172,29 @@ pub fn has_bold(p: &Part, runs: &[StyleRun]) -> bool {
 pub fn paint_field_text(painter: &Painter, pv: &PartView, galley: std::sync::Arc<egui::Galley>, pos: Pos2, width: f32, hl: Option<(usize, usize)>) {
     let outline = has_style_in(&pv.part, &pv.styles, "outline");
     let shadow = has_style_in(&pv.part, &pv.styles, "shadow");
+    let bold = has_bold(&pv.part, &pv.styles);
+    let job = |pass| painter.layout_job(field_job(painter.ctx(), &pv.part, &pv.text, &pv.styles, width, hl, pass));
+    // QuickDraw thickens bold letters a whole pixel to the right first, and
+    // outlines what that makes; plain bold text is thickened a little less,
+    // which reads better in today's smooth letters.
+    let thicken = if outline || shadow { 1.0 } else { 0.6 };
     if outline || shadow {
-        let edge = painter.layout_job(field_job(painter.ctx(), &pv.part, &pv.text, &pv.styles, width, hl, Pass::Edge));
         let mut offsets: Vec<(f32, f32)> = vec![(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0), (-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)];
         if shadow {
             offsets.extend([(2.0, 1.0), (1.0, 2.0), (2.0, 2.0)]);
         }
+        let edge = job(Pass::Edge);
+        let bold_edge = bold.then(|| job(Pass::BoldEdge));
         for (dx, dy) in offsets {
             painter.galley(pos + Vec2::new(dx, dy), edge.clone(), BLACK);
+            if let Some(b) = &bold_edge {
+                painter.galley(pos + Vec2::new(dx + thicken, dy), b.clone(), BLACK);
+            }
         }
     }
     painter.galley(pos, galley, BLACK);
-    if has_bold(&pv.part, &pv.styles) {
-        let bold = painter.layout_job(field_job(painter.ctx(), &pv.part, &pv.text, &pv.styles, width, hl, Pass::Bold));
-        painter.galley(pos + Vec2::new(0.6, 0.0), bold, BLACK);
+    if bold {
+        painter.galley(pos + Vec2::new(thicken, 0.0), job(Pass::BoldShown), BLACK);
     }
 }
 
@@ -1461,6 +1502,21 @@ mod tests {
 
     /// The Tour's locked text fields, which can't be scrolled, show all
     /// their text: laid out as drawn, it fits inside each field.
+    #[test]
+    fn oval_buttons_hilite_as_ovals() {
+        // HyperCard's oval buttons are transparent ones whose hilite is an
+        // oval (Polly's face is one; the Tour's ball, always hilited).
+        let mut p = Part::new_button(1, "Talk", crate::model::Rect::new(0, 0, 40, 20));
+        p.style = PartStyle::Oval;
+        assert!(can_invert(&p));
+        let rows = oval_rows(Rect::from_min_size(Pos2::ZERO, Vec2::new(40.0, 20.0)));
+        assert_eq!(rows.len(), 20);
+        // Widest in the middle, narrower at the top, all centered.
+        assert_eq!(rows[10].width(), 40.0);
+        assert!(rows[0].width() < 20.0);
+        assert!(rows.iter().all(|r| (r.center().x - 20.0).abs() < 0.01));
+    }
+
     #[test]
     fn the_tours_text_fits() {
         let stack = crate::model::demo::build();

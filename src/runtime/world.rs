@@ -201,6 +201,37 @@ impl Tool {
     }
 }
 
+/// A hint balloon a script showed (FullBalloons' showDirect), with its tip
+/// at a point on the card. It goes when the pointer leaves the part it's
+/// over, or the script removes it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Balloon {
+    pub text: String,
+    pub at: (i32, i32),
+}
+
+/// The screen fading to black and back (the Fading XCMD's fade in and fade
+/// out): how dark it is, 0 to 1, at a moment.
+#[derive(Clone, Copy, Debug)]
+pub struct ScreenFade {
+    pub from: f32,
+    pub to: f32,
+    pub start: std::time::Instant,
+    pub seconds: f32,
+}
+
+impl ScreenFade {
+    pub fn clear() -> ScreenFade {
+        ScreenFade { from: 0.0, to: 0.0, start: std::time::Instant::now(), seconds: 0.0 }
+    }
+
+    /// How dark the screen is now, and whether it's still changing.
+    pub fn level(&self) -> (f32, bool) {
+        let t = if self.seconds <= 0.0 { 1.0 } else { (self.start.elapsed().as_secs_f32() / self.seconds).min(1.0) };
+        (self.from + (self.to - self.from) * t, t < 1.0)
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct MouseState {
     pub x: i32,
@@ -645,6 +676,9 @@ pub enum UiRequest {
     /// Select this rectangle of the picture with the Select tool (after
     /// Import Paint).
     SelectPaint((i32, i32, i32, i32)),
+    /// A script's drag with the Select tool: from inside the selection it
+    /// moves it, as a drag by hand does; elsewhere it selects a rectangle.
+    DragPaint((i32, i32), (i32, i32)),
     /// Save a picture of the card as it looks to this PNG file.
     ExportPaint(std::path::PathBuf),
     ProtectStack,
@@ -771,6 +805,8 @@ pub struct World {
     pub size_box: bool,
     /// The main screen, for `the screenRect`. The UI fills it in.
     pub screen_rect: crate::model::Rect,
+    /// The UI has measured the screen: until then screen_rect is a guess.
+    pub screen_measured: bool,
     pub history: Vec<Id>,
     pub history_pos: usize,
     /// Cards visited, each once, most recent last, for the Recent dialog.
@@ -785,6 +821,26 @@ pub struct World {
     /// `the dialingVolume`: how loud `dial`'s touch tones are, 0 to 7.
     pub dialing_volume: u32,
     pub menubar_visible: bool,
+    /// The card window's title bar (`hide titleBar`). Hidden, with the card
+    /// window as big as the screen, RandomCard fills the screen.
+    pub title_bar_visible: bool,
+    /// DeskCover's color, while it covers the rest of the screen: the
+    /// window fills the screen, the card centered on this color.
+    pub desk_cover: Option<(u8, u8, u8)>,
+    /// Balloon Help, as FullBalloons turns it on and off. RandomCard has
+    /// none of its own, so it's off until a script says otherwise.
+    pub balloons_on: bool,
+    /// The hint balloon a script is showing, if any.
+    pub balloon: Option<Balloon>,
+    /// The screen fading to black and back.
+    pub screen_fade: ScreenFade,
+    /// A window is showing this world, handling its requests each frame
+    /// (none in tests): scripts can wait for it.
+    pub ui_present: bool,
+    /// Requests a script waits on, numbered as they're made, and the last
+    /// the window has finished.
+    pub requests_sent: u64,
+    pub requests_handled: u64,
     /// The menu bar, as scripts have changed it.
     pub menus: Vec<super::menus::Menu>,
     pub mouse: MouseState,
@@ -1064,6 +1120,7 @@ impl World {
             zoomed_from: None,
             size_box: false,
             screen_rect: crate::model::Rect::new(0, 0, 1920, 1080),
+            screen_measured: false,
             history: vec![card_id],
             history_pos: 0,
             recent: vec![card_id],
@@ -1072,6 +1129,14 @@ impl World {
             dialing_time: 180,
             dialing_volume: 7,
             menubar_visible: true,
+            title_bar_visible: true,
+            desk_cover: None,
+            balloons_on: false,
+            balloon: None,
+            screen_fade: ScreenFade::clear(),
+            ui_present: false,
+            requests_sent: 0,
+            requests_handled: 0,
             menus: super::menus::standard_menus(),
             mouse: MouseState::default(),
             transition: None,

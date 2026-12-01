@@ -38,3 +38,5 @@ Help Extras	lastItem(":",destination())	lastItem(the pathSeparator,destination()
 HyperCard AppleScript Reference	lastItem(":",destination())	lastItem(the pathSeparator,destination())	Mac colon paths: the folder separator is the pathSeparator on other systems
 Audio Help	(":" & helpMItem & return) is not in (the stacksInUse & return)	(the pathSeparator & helpMItem & return) is not in (the stacksInUse & return)	Mac colon paths: the folder separator is the pathSeparator on other systems
 Aide	domenu "Chercher (find)..."	domenu "Find…"	The French HyperCard named its Find menu item "Chercher (find)..."; RandomCard's is Find…
+HyperLunacy vol2, ish1	set itemDelimiter to •	set itemDelimiter to "•"	A real bug: the bullet needs quotes to be a string
+HyperLunacy vol2, ish1	theLne & "of ct"	theLne && "of ct"	A real bug: the command it builds needs a space before "of" ("put line 3of ctc")

@@ -1504,7 +1504,7 @@ end mouseUp"#,
         radio.hilite = *size == "Medium";
         b.card_part(c, radio);
     }
-    b.stack.fonts.push(StackFont { family: "Tour Pixel".into(), size: 8, data: tour_pixel_font() });
+    b.stack.fonts.push(StackFont { family: "Tour Pixel".into(), size: 8, data: tour_pixel_font(), style_extras: None });
 
     // ----- Printing and finding -----
     let c = b.card(main, "Print & Find");
@@ -1915,6 +1915,12 @@ end TourDialogHits"#
         (
             "Card Size",
             "on mouseUp\n  if the width of this card > 512 then\n    set the width of this card to 512\n    set the height of this card to 342\n  else\n    set the width of this card to 640\n    set the height of this card to 400\n  end if\n  put \"Every card is\" && the width of this card && \"by\" && the height of this card & \". The Tour goes back to 512 by 342 when you leave.\" into field \"Said\"\nend mouseUp",
+        ),
+        // A hint balloon as the pointer comes onto it (FullBalloons), and
+        // the window fading to black and back (Fade).
+        (
+            "Fade",
+            "on mouseEnter\n  fullBalloons showDirect, \"Fades the window to black and back.\", (the right of me - 20) & \",\" & the top of me\nend mouseEnter\n\non mouseUp\n  fullBalloons remove\n  fade in, 5\n  put \"fade in darkened the window to black, and fade out brought it back.\" into field \"Said\"\n  fade out, 5\nend mouseUp",
         ),
     ];
     for (i, (name, script)) in window_buttons.iter().enumerate() {

@@ -885,7 +885,7 @@ impl Interp {
         Ok(())
     }
 
-    fn check_abort(&self) -> R<()> {
+    pub(super) fn check_abort(&self) -> R<()> {
         if self.abort.load(Ordering::SeqCst) { Err(Ctl::ExitToHyperCard) } else { Ok(()) }
     }
 
@@ -994,7 +994,9 @@ impl Interp {
             Cmd::ChooseTool(e) => {
                 let v = self.eval(e)?;
                 match super::world::Tool::parse(&v) {
-                    Some(t) => vec![t.name().to_string(), t.number().to_string()],
+                    // HyperCard 2.4.1 (checked in the emulator): "tool"
+                    // and the number, as `choose tool 13` says it.
+                    Some(t) => vec!["tool".to_string(), t.number().to_string()],
                     None => vec![v],
                 }
             }
@@ -1242,6 +1244,12 @@ impl Interp {
                     }
                     let obj = self.parse_object_text(&text)?;
                     return self.get_property(obj, &prop, length);
+                }
+                // `the height of menuBar`: the menu bar's place, at the top
+                // of the screen (Cannons and Castles sizes its About window
+                // to fit under it).
+                if matches!(&args[2], Expr::Var(v) if v.eq_ignore_ascii_case("menubar")) {
+                    return self.menu_bar_property(&prop.to_ascii_lowercase());
                 }
                 let obj = self.resolve_dynamic(&args[2])?;
                 self.get_property(obj, &prop, length)
@@ -1623,6 +1631,27 @@ impl Interp {
             return err(format!("Can't write file \"{name}\": {e}"));
         }
         Ok(())
+    }
+
+    /// A property of the menu bar, HyperCard's 20 pixels high across the
+    /// top of the screen.
+    fn menu_bar_property(&mut self, prop: &str) -> R<String> {
+        const HEIGHT: i32 = 20;
+        let w = self.w();
+        let width = w.screen_rect.width();
+        Ok(match prop {
+            "height" => HEIGHT.to_string(),
+            "width" => width.to_string(),
+            "rect" | "rectangle" => format!("0,0,{width},{HEIGHT}"),
+            "top" | "left" => "0".into(),
+            "bottom" => HEIGHT.to_string(),
+            "right" => width.to_string(),
+            "visible" => w.menubar_visible.to_string(),
+            _ => {
+                drop(w);
+                return err(format!("The menu bar has no property \"{prop}\""));
+            }
+        })
     }
 
     pub fn parse_object_text(&mut self, text: &str) -> R<ObjRef> {

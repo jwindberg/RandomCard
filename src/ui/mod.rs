@@ -1,6 +1,7 @@
 //! The RandomCard window: menus, tool palette, the card, and the message box.
 
 mod addcolor;
+mod balloons;
 mod bitmap_fonts;
 mod connections;
 mod debugger;
@@ -156,9 +157,15 @@ pub struct App {
     /// Where the card's top left corner was on screen last frame, and the
     /// window's outer top left, for moving the window when a script asks.
     card_on_screen: Option<(egui::Pos2, egui::Pos2)>,
-    /// The top left of the monitor the window is on, across the whole
-    /// desktop: the screenRect starts there.
+    /// The top left of the monitor scripts measure from, across the whole
+    /// desktop: the screenRect starts there. It's the one the window first
+    /// showed on, or the user last moved it to; a script moving the window
+    /// elsewhere doesn't change it, as a Mac's main screen stayed put.
     monitor_origin: (i32, i32),
+    /// That monitor's size, once known.
+    monitor_size: Option<Vec2>,
+    /// The monitor the window is on now: where it starts, and its size.
+    monitor_now: Option<((i32, i32), Vec2)>,
     /// The card's top left corner in the window, last frame.
     card_origin: egui::Pos2,
     /// The room the card had in the window last frame, and its size, to fit
@@ -170,6 +177,18 @@ pub struct App {
     /// resizing and moving aren't the user's.
     last_inner: Option<Vec2>,
     fitted_at: Option<Instant>,
+    /// Filling the screen: a card window as big as the screen, without its
+    /// title bar, as HyperCard games had it. No menu bar, status line or
+    /// margin then.
+    full_screen: bool,
+    /// When full screen ended: once the menus are back, the window fits
+    /// the card again, in the monitor's corner.
+    left_full_screen: Option<Instant>,
+    /// Whether the window has its title bar and edges, as last asked.
+    decorated: bool,
+    /// The stack, card and layer (background or not) the paint selection
+    /// belongs to: going elsewhere drops it, as in HyperCard.
+    selection_place: Option<(u64, crate::model::Id, bool)>,
     /// Dragging a card window scroll bar: which (0 across, 1 down), and the
     /// scroll and pointer where the drag started.
     scroll_drag: Option<(usize, (i32, i32), Pos2)>,
@@ -298,12 +317,18 @@ impl App {
             settings,
             card_on_screen: None,
             monitor_origin: (0, 0),
+            monitor_size: None,
+            monitor_now: None,
             card_origin: egui::Pos2::ZERO,
             card_room: Vec2::ZERO,
             card_drawn: Vec2::ZERO,
             last_inner: None,
             // The window settling as it opens isn't the user resizing it.
             fitted_at: Some(Instant::now()),
+            full_screen: false,
+            left_full_screen: None,
+            decorated: true,
+            selection_place: None,
             scroll_drag: None,
             export: None,
             system_image_at_copy: None,
@@ -737,8 +762,36 @@ impl App {
     // ----- requests from scripts -----
 
     fn handle_requests(&mut self, ctx: &egui::Context) {
-        let requests: Vec<UiRequest> = std::mem::take(&mut self.world().requests);
+        let (requests, sent): (Vec<UiRequest>, u64) = {
+            let mut w = self.world();
+            w.ui_present = true;
+            (std::mem::take(&mut w.requests), w.requests_sent)
+        };
+        self.handle_these(ctx, requests);
+        // Scripts waiting on these go on.
+        self.world().requests_handled = sent;
+    }
+
+    /// Going to another card, stack or layer drops the paint selection
+    /// (its pixels are down already). Cannons and Castles selects all and
+    /// clears one card, then goes to another to select its title.
+    fn drop_selection_elsewhere(&mut self) {
+        let here = {
+            let w = self.world();
+            (w.stack_serial, w.card_id, w.edit_bg)
+        };
+        if self.selection_place != Some(here) {
+            if self.selection_place.is_some() {
+                self.marquee = None;
+                self.floating = None;
+            }
+            self.selection_place = Some(here);
+        }
+    }
+
+    fn handle_these(&mut self, ctx: &egui::Context, requests: Vec<UiRequest>) {
         for r in requests {
+            self.drop_selection_elsewhere();
             match r {
                 UiRequest::OpenStack => {
                     // RandomCard's stacks or HyperCard's, which usually have
@@ -870,6 +923,7 @@ impl App {
                 }
                 UiRequest::TextColor => self.open_text_color(),
                 UiRequest::SelectPaint(rect) => self.select_paint(rect),
+                UiRequest::DragPaint(from, to) => self.drag_paint(from, to),
                 UiRequest::ExportPaint(path) => self.export = Some(painting::Export::new(path)),
                 UiRequest::ProtectStack => self.open_protect_stack(),
                 UiRequest::Preferences => self.prefs_open = true,
@@ -924,7 +978,9 @@ impl App {
                 UiRequest::MoveWindow(x, y) => {
                     self.fitted_at = Some(Instant::now());
                     if let Some((card, outer)) = self.card_on_screen {
-                        let to = outer + (egui::pos2(x as f32, y as f32) - card);
+                        // From the monitor's corner, as scripts measure.
+                        let (mx, my) = self.monitor_origin;
+                        let to = outer + (egui::pos2((x + mx) as f32, (y + my) as f32) - card);
                         ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(to));
                     }
                 }
@@ -946,6 +1002,14 @@ impl App {
         }
     }
 
+    /// Measure scripts' screen from the monitor the window is on now.
+    fn adopt_monitor(&mut self) {
+        if let Some((at, size)) = self.monitor_now {
+            self.monitor_origin = at;
+            self.monitor_size = Some(size);
+        }
+    }
+
     fn alert(&mut self, msg: String) {
         self.error = Some(ErrorAlert { msg, obj: None, line: None });
     }
@@ -962,6 +1026,9 @@ impl App {
     /// never smaller (the extra is room for the tools and message box, as
     /// at startup).
     fn fit_window(&mut self, ctx: &egui::Context) {
+        if self.full_screen {
+            return;
+        }
         let (w, h) = {
             let w = self.world();
             // Only for this window's own stack; others have their own windows.
@@ -989,6 +1056,9 @@ impl App {
     /// window took the new size. The menus and the message box keep their
     /// room; the margin is the one the card is drawn with.
     fn fit_card(&mut self, ctx: &egui::Context) {
+        if self.full_screen {
+            return;
+        }
         let size = {
             let w = self.world();
             if w.window_key != 0 {
@@ -1745,6 +1815,9 @@ impl App {
 
         // mouseEnter / mouseLeave / mouseWithin
         if over_obj != self.hover {
+            // A script's hint balloon goes as the pointer leaves the part
+            // (the next part's mouseEnter may show another).
+            self.world().balloon = None;
             if let Some(old) = self.hover {
                 self.send(Event::Send { target: old, message: "mouseLeave".into(), args: vec![] });
             }
@@ -2253,7 +2326,7 @@ impl App {
             if let Some(scene) = self.last_scene.clone() {
                 let size = Vec2::new(scene.width as f32, scene.height as f32);
                 let avail = ui.available_size();
-                let pad = Vec2::new(((avail.x - size.x) / 2.0).max(8.0).round(), ((avail.y - size.y) / 2.0).max(8.0).round());
+                let pad = self.card_pad(avail, size);
                 ui.add_space(pad.y);
                 let (resp, painter) = ui
                     .horizontal(|ui| {
@@ -2295,7 +2368,7 @@ impl App {
         (self.card_room, self.card_drawn) = (avail, view + if scrolling { Vec2::splat(BAR_ROOM) } else { Vec2::ZERO });
         // Whole-pixel placement keeps 1-pixel picture lines crisp.
         let shown_size = self.card_drawn;
-        let pad = Vec2::new(((avail.x - shown_size.x) / 2.0).max(8.0).round(), ((avail.y - shown_size.y) / 2.0).max(8.0).round());
+        let pad = self.card_pad(avail, shown_size);
         ui.add_space(pad.y);
         let (resp, painter) = ui
             .horizontal(|ui| {
@@ -2315,7 +2388,7 @@ impl App {
                 let c = if i % 2 == 0 { Color32::BLACK } else { Color32::WHITE };
                 ui.painter().rect_stroke(r, 0.0, Stroke::new(2.0, c), StrokeKind::Outside);
             }
-        } else {
+        } else if !self.full_screen {
             ui.painter().rect_stroke(frame_rect, 0.0, Stroke::new(2.0, Color32::BLACK), StrokeKind::Inside);
         }
         if scrolling {
@@ -2421,22 +2494,26 @@ impl App {
             // the window moves the card within it. Not the user's move, so
             // no moveWindow, but zooming back has to return here.
             let settled = !settling && self.fitted_at.is_some();
+            // Places are measured from the corner of the monitor the window
+            // is on, as HyperCard's from its main screen's: a game that
+            // fills `the screenRect` takes item 3 as its width.
+            let (mx, my) = self.monitor_origin;
             if settled && let Some((card, _)) = seen {
-                w.window_origin = (card.x as i32, card.y as i32);
+                w.window_origin = (card.x as i32 - mx, card.y as i32 - my);
             }
             if let Some((card, _)) = seen
                 && last != Some(card)
             {
-                let at = (card.x as i32, card.y as i32);
+                let at = (card.x as i32 - mx, card.y as i32 - my);
                 if last.is_none() {
                     w.window_origin = at;
                 } else if !settling && w.window_key == 0 {
                     moved = Some(at);
                 }
             }
-            if let Some(m) = monitor {
-                let (x, y) = self.monitor_origin;
-                w.screen_rect = crate::model::Rect::new(x, y, x + m.x as i32, y + m.y as i32);
+            if let Some(m) = self.monitor_size.or(monitor) {
+                w.screen_rect = crate::model::Rect::new(0, 0, m.x as i32, m.y as i32);
+                w.screen_measured = true;
             }
             w.focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
             w.mouse.shift = mods.shift;
@@ -2450,6 +2527,11 @@ impl App {
                 self.card_on_screen = seen;
             }
             if let Some((x, y)) = moved {
+                // The user's move: the monitor it's on now is the screen.
+                let before = self.monitor_origin;
+                self.adopt_monitor();
+                let (x, y) = (x + before.0 - self.monitor_origin.0, y + before.1 - self.monitor_origin.1);
+                self.world().window_origin = (x, y);
                 self.send(Event::CardWindowMoved(x, y));
             }
         }
@@ -2472,7 +2554,16 @@ impl App {
                     let obj = ObjRef::Part { layer, id, card: live.card };
                     if let Some(pv) = live.parts.iter().find(|p| p.obj == obj) {
                         let text = pv.text.clone();
+                        // Closing the last field clears the selection; the
+                        // script's (tabKey's whole text) is for this one.
+                        let chosen = self.world().selection.clone().filter(|r| (r.layer, r.field) == (layer, id));
                         self.start_editing(obj, &text);
+                        if let Some(r) = chosen {
+                            self.world().selection = Some(r.clone());
+                            if let Some(e) = &mut self.editing {
+                                e.select = Some((r.start, r.end));
+                            }
+                        }
                     }
                 }
                 (None, Some(_)) => self.editing = None,
@@ -2610,12 +2701,63 @@ impl App {
     /// now has, up to the card's size, and the card is sent sizeWindow.
     /// The window changing size because a script sized the card window (or
     /// a stack opened) isn't the user's doing.
+    /// The room around the card: centered with a margin, or none when
+    /// filling the screen.
+    fn card_pad(&self, avail: Vec2, size: Vec2) -> Vec2 {
+        let least = if self.full_screen { 0.0 } else { 8.0 };
+        Vec2::new(((avail.x - size.x) / 2.0).max(least).round(), ((avail.y - size.y) / 2.0).max(least).round())
+    }
+
+    /// Fill the screen when a script hides the title bar of a card window
+    /// as big as the screen (HyperCard games did, after `set the rect of
+    /// card window to the screenRect`), and come back when it shows it or
+    /// makes the window smaller. Without its title bar, a smaller window
+    /// loses its title bar and edges. DeskCover fills the screen too, with
+    /// the card, whatever its size, centered on the cover's color.
+    fn full_screen_check(&mut self, ctx: &egui::Context) {
+        let (titled, covers, desk_cover) = {
+            let w = self.world();
+            let (ww, wh) = w.card_window_size();
+            let screen = w.screen_rect;
+            (w.title_bar_visible, w.window_key == 0 && ww >= screen.width() && wh >= screen.height(), w.window_key == 0 && w.desk_cover.is_some())
+        };
+        // DeskCover covers the rest of the screen, whatever the card's size.
+        let full = (!titled && covers) || desk_cover;
+        if full != self.full_screen {
+            self.full_screen = full;
+            self.fitted_at = Some(Instant::now());
+            self.left_full_screen = (!full).then(Instant::now);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(full));
+        }
+        // Leaving full screen, the window manager gives back the window's
+        // old size, which was the screen's: HyperCard's card window took
+        // the card's size instead (Cannons and Castles' 320×160 names
+        // card). Once the menus have their room again, fit the card, and
+        // put the window in the monitor's corner, as the card window's
+        // rect there says.
+        if let Some(t) = self.left_full_screen
+            && t.elapsed() > Duration::from_millis(400)
+            && !ctx.input(|i| i.viewport().fullscreen.unwrap_or(false))
+        {
+            self.left_full_screen = None;
+            self.fit_card(ctx);
+            let (mx, my) = self.monitor_origin;
+            ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(mx as f32, my as f32)));
+        } else if self.left_full_screen.is_some() {
+            ctx.request_repaint_after(Duration::from_millis(100));
+        }
+        if titled != self.decorated {
+            self.decorated = titled;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(titled));
+        }
+    }
+
     fn user_resize(&mut self, ctx: &egui::Context, avail: Vec2, size: Vec2, view: Vec2) {
         let Some(inner) = ctx.input(|i| i.viewport().inner_rect.map(|r| r.size())) else { return };
         let resized = self.last_inner.is_some_and(|last| (last - inner).length() > 0.5);
         self.last_inner = Some(inner);
         let fitting = self.fitted_at.is_some_and(|t| t.elapsed() < Duration::from_millis(1500));
-        if !resized || fitting || self.world().window_key != 0 {
+        if !resized || fitting || self.full_screen || self.world().window_key != 0 {
             return;
         }
         let mut room = avail - Vec2::splat(16.0);
@@ -2860,8 +3002,14 @@ impl eframe::App for App {
         if let Some(win) = frame.winit_window()
             && let Some(m) = win.current_monitor()
         {
-            let at = m.position().to_logical::<f64>(win.scale_factor() * ctx.zoom_factor() as f64);
-            self.monitor_origin = (at.x.round() as i32, at.y.round() as i32);
+            let scale = win.scale_factor() * ctx.zoom_factor() as f64;
+            let at = m.position().to_logical::<f64>(scale);
+            let size = m.size().to_logical::<f64>(scale);
+            let now = ((at.x.round() as i32, at.y.round() as i32), Vec2::new(size.width as f32, size.height as f32));
+            self.monitor_now = Some(now);
+            if self.monitor_size.is_none() {
+                self.adopt_monitor();
+            }
         }
         if ctx.input(|i| i.viewport().close_requested()) && !self.quitting {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -2933,18 +3081,31 @@ impl eframe::App for App {
         // On a Mac the menus are native, at the top of the screen.
         #[cfg(target_os = "macos")]
         self.native_menu_bar(&ctx);
-        if menubar && !cfg!(target_os = "macos") {
+        self.full_screen_check(&ctx);
+        self.drop_selection_elsewhere();
+        let full = self.full_screen;
+        if menubar && !full && !cfg!(target_os = "macos") {
             egui::Panel::top("menubar").show(ui, |ui| self.menu_bar(ui));
         }
-        egui::Panel::bottom("status").show(ui, |ui| {
-            if msg_visible {
-                self.message_box(ui);
-            }
-            self.status_bar(ui);
-        });
+        // Filling the screen, only the message box, when it's shown.
+        if !full || msg_visible {
+            egui::Panel::bottom("status").show(ui, |ui| {
+                if msg_visible {
+                    self.message_box(ui);
+                }
+                if !full {
+                    self.status_bar(ui);
+                }
+            });
+        }
         // The palettes, when shown and the level allows tools.
         self.show_palette(&ctx, ui);
-        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(Color32::from_gray(200))).show(ui, |ui| {
+        let around = match (full, self.world().desk_cover) {
+            (true, Some((r, g, b))) => Color32::from_rgb(r, g, b),
+            (true, None) => Color32::BLACK,
+            _ => Color32::from_gray(200),
+        };
+        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(around)).show(ui, |ui| {
             if self.front_key == 0 {
                 self.canvas(ui);
             } else {
@@ -2976,6 +3137,7 @@ impl eframe::App for App {
         self.show_password_prompt(&ctx);
         self.quit_prompt(&ctx);
         self.clear_picture_prompt(&ctx);
+        self.balloon_and_fade(&ctx);
         // Text copied from a field this frame: ClipInfo reports it.
         if ctx.output(|o| o.commands.iter().any(|c| matches!(c, egui::OutputCommand::CopyText(_)))) {
             self.world().clip_types = "TEXT".into();

@@ -170,6 +170,11 @@ impl Interp {
             "paramcount" => self.frame().params.len().to_string(),
             "params" => {
                 let f = self.frame();
+                // `choose bucket tool` gives "choose tool 13", which can be
+                // sent on as it is (Cannons and Castles does).
+                if f.message.eq_ignore_ascii_case("choose") && f.params.len() == 2 && f.params[0] == "tool" {
+                    return Ok(format!("{} tool {}", f.message, f.params[1]));
+                }
                 let args: Vec<String> = f.params.iter().map(|p| format!("\"{p}\"")).collect();
                 if args.is_empty() { f.message.clone() } else { format!("{} {}", f.message, args.join(",")) }
             }

@@ -38,6 +38,10 @@ pub struct BitmapFont {
     pub glyphs: HashMap<char, Glyph>,
     /// For characters the font lacks.
     pub missing: Option<Glyph>,
+    /// What each style adds to a character's width, from the family's
+    /// 'FOND' (bold, italic, underline, outline, shadow, condense, extend,
+    /// in 4096ths of the size); None for QuickDraw's defaults.
+    pub style_extras: Option<[i16; 7]>,
 }
 
 fn be16(d: &[u8], at: usize) -> Option<i16> {
@@ -92,7 +96,7 @@ impl BitmapFont {
             }
         }
         let missing = glyph(count - 2);
-        Some(BitmapFont { family: family.to_string(), size, ascent, descent, leading, height, glyphs, missing })
+        Some(BitmapFont { family: family.to_string(), size, ascent, descent, leading, height, glyphs, missing, style_extras: None })
     }
 
     pub fn glyph(&self, c: char) -> Option<&Glyph> {
@@ -195,6 +199,21 @@ mod tests {
         assert_eq!(font("tiny", 12).unwrap().size, 9);
         assert_eq!(font("tiny", 18).unwrap().size, 18);
         assert_eq!(font("tiny", 4).unwrap().size, 9);
+        // A style widens each character as QuickDraw's did: bold, outline
+        // and extend a pixel, condense one less (Cannons and Castles' rules
+        // in PC40, bold, outline and condensed).
+        let width = |style: &str| crate::model::metrics::metrics("tiny", 9, style).width('B');
+        assert_eq!(width("plain"), 4.0);
+        assert_eq!(width("bold"), 5.0);
+        assert_eq!(width("bold,outline"), 6.0);
+        assert_eq!(width("bold,outline,condense"), 5.0);
+        assert_eq!(width("extend"), 5.0);
+        // A family whose 'FOND' says its styles add nothing (PC80) keeps
+        // its letters where they are, as Cannons and Castles' fields fit.
+        let mut fixed = font("tiny", 9).unwrap().as_ref().clone();
+        fixed.style_extras = Some([0; 7]);
+        register(vec![fixed]);
+        assert_eq!(width("bold,outline"), 4.0);
         register(Vec::new());
         assert!(!has_family("tiny"));
     }

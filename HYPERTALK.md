@@ -287,7 +287,7 @@ of card field 2.
 | part | `part 3` (buttons and fields together, in order) |
 | the message box | `the message box`, `msg` |
 | image | `image "Poster"`, `card image 2`, `bkgnd image id 40` (see [Images](#images)) |
-| a menu | `menu "Edit"`, `menuItem "Copy" of menu "Edit"`, `menu "Apple"` (HyperCard's Apple menu: its About item, which a stack can rename and give a `menuMsg`; RandomCard's application menu on a Mac, and the RandomCard menu elsewhere) |
+| a menu | `menu "Edit"`, `menuItem "Copy" of menu "Edit"`, `menu "Apple"` (HyperCard's Apple menu: its About item, which a stack can rename and give a `menuMsg`, and which answers to "About HyperCard..." as Quit RandomCard does to "Quit HyperCard"; RandomCard's application menu on a Mac, and the RandomCard menu elsewhere) |
 | a window | `window "Prompt"`, `the card window` |
 
 `me` is the object whose script is running; `the target` is the object the
@@ -325,7 +325,7 @@ stack stays current.
 | convert | `convert the date to seconds`, `convert x to dateItems` |
 | create | `create menu "Tools"`, `create stack "New" with background "Main"` |
 | debug | `debug checkpoint` (stops in the debugger at the next line) |
-| delete | `delete line 2 of field 1`, `delete button "Old"`, `delete menu "Tools"`, `delete menuItem 2 of menu "Tools"` |
+| delete | `delete line 2 of field 1`, `delete button "Old"`, `delete menu "Tools"`, `delete menuItem 2 of menu "Tools"` (HyperCard's own Tools menu is View ▸ Tools Palette here, so deleting it, as some old stacks do, does nothing) |
 | dial | `dial "555-0187"` |
 | disable, enable | `disable menuItem "Cut" of menu "Edit"`, `enable button "Next"` |
 | do | `do "go to card" && n` |
@@ -402,7 +402,7 @@ A function is called with parentheses, `max(3, 7)`, or with `the`,
 | Selection and finding | `the selectedText`, `the selectedChunk`, `the selectedLine`, `the selectedField`, `the selectedLoc`, `the foundText`, `the foundChunk`, `the foundLine`, `the foundField`, `the selectedButton of card family 1` |
 | Handlers | `the params`, `the paramCount`, `param(n)`, `the result`, `the target`, `the destination` |
 | Sound and speech | `the sound`, `the speech`, `the voices` |
-| The system | `the version`, `the systemVersion`, `the screenRect`, `the diskSpace`, `the heapSpace`, `the tool`, `the menus`, `the stacks`, `the stacksInUse`, `the windows` |
+| The system | `the version`, `the systemVersion`, `the screenRect` (the monitor the card window is on, from 0,0 at its top left, as are card window positions; a card window that size, with `hide titleBar`, fills it), `the diskSpace`, `the heapSpace`, `the tool`, `the menus`, `the stacks`, `the stacksInUse`, `the windows` |
 
 ```hypertalk
 on mouseUp
@@ -542,6 +542,10 @@ RandomCard sends these as HyperCard did:
 | Errors | `errorDialog message`, after `lock error dialogs` (or `set the lockErrorDialogs to true`): the error goes to the handler instead of a dialog, until the event is over |
 | Sliders (RandomCard's own) | `sliderMoved`, `sliderChanged` |
 | Movies | `openMovie`, `closeMovie`, `movieRateChanged`, `movieTimeChanged`, `mouseDownInMovie` (see [Movies](#movies)) |
+
+A script can do what a key does by its name: `tabKey` (or `send tabKey
+to HyperCard`) moves to the next unlocked field, background fields first,
+with its text selected; `returnKey` and `enterKey` send the message box.
 
 Built-in commands go through the message path too (`on go`, `on doMenu`,
 `on find`), so a script can change or stop any of them.
@@ -747,6 +751,14 @@ became of it.
 | Main | ROT13, the Technical Notes stacks' easter egg |
 | upper, lower | text in upper or lower case: `upper("Wake me")` is "WAKE ME" |
 | GetDblTime | the longest wait between a double-click's two clicks, in ticks (18, for 0.3 seconds) |
+| FullBalloons | Balloon Help on and off (`fullBalloons isOn` puts it in the result), and a hint balloon of the script's own: `fullBalloons showDirect, "Type your name here.", "120,62"` until `fullBalloons remove` or the pointer leaves the part |
+| Fade | `fade in, 3` darkens the screen to black over 0.3 seconds, so a script can change things unseen; `fade out, 7` brings it back |
+| TDWindow | a field's text in a window of its own, to read: `TDWindow "field About", "field", "40,60,600,400", "About"` |
+| maxDepth | `maxDepth()` is 32, the bits a pixel of today's screens, so stacks that color themselves on a color screen do |
+| ColorizeHC | `colorizeHC "colorfill", "0,0,512,342", "1,65535,15635"` colors a rectangle of the card, as AddColor does; `colorizeHC "erase"` takes the colors away |
+| DeskCover | `deskCover on, black` fills the screen, the card centered on black (or `white` or `gray`), hiding everything else; `deskCover off` brings the window back |
+| SystemFolder | the folder where settings go, as GetSysFolder |
+| SetMode, SetFInfo, TextRes, ResText, RInstall | stubs: screen modes, Mac file types and resource forks, which today's systems don't have |
 | BoardInfo, INITFinder, SpinAbout, SwitchXRoo | stubs: Mac details that mean nothing today, answered harmlessly |
 
 ```hypertalk
